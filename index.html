@@ -3,7 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KuroLab 公式サイト</title>
+<title>KuroLab｜SNS・ゲームをつくる開発チーム</title>
+<meta name="description" content="KuroLabは、SNS・ゲーム・Webサービスづくりに取り組む開発チームです。チームの紹介、作品情報、お知らせ、参加案内を掲載しています。">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://kuro-lab-studio.github.io/kuro_HP/">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="KuroLab">
+<meta property="og:title" content="KuroLab｜SNS・ゲームをつくる開発チーム">
+<meta property="og:description" content="SNS・ゲーム・Webサービスづくりに取り組む開発チーム、KuroLabの公式サイトです。">
+<meta property="og:url" content="https://kuro-lab-studio.github.io/kuro_HP/">
+<meta property="og:image" content="https://kuro-lab-studio.github.io/kuro_HP/ogp.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="KuroLab — アイデアを、カタチに。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="KuroLab｜SNS・ゲームをつくる開発チーム">
+<meta name="twitter:description" content="SNS・ゲーム・Webサービスづくりに取り組む開発チーム、KuroLabの公式サイトです。">
+<meta name="twitter:image" content="https://kuro-lab-studio.github.io/kuro_HP/ogp.svg">
 <meta name="claude:search" content="SNSとゲームを作るチームKuroLabの公式サイト。白地に黄色と青を使ったポスター風で、動く背景の「SNS」「ゲーム」切り替え、流れる帯、チーム紹介、メンバー紹介、お知らせ、連絡先を載せ、チームルール、メンバー募集、個人情報の扱いのサブページがある。">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Unbounded:wght@800&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +85,36 @@ a{color:var(--ink)}
 .logo,.link{text-decoration:none}
 .link{display:block}
 nav a[aria-current]{text-decoration:underline 4px #ffd84a}
+.skip-link{position:absolute;left:1rem;top:-5rem;z-index:1000;background:#101014;color:#fff;padding:.7rem 1rem;border-radius:.5rem;font-weight:900}
+.skip-link:focus{top:1rem}
+section[id]{scroll-margin-top:1.5rem}
+.page{min-height:55vh}
+.page[hidden],[hidden]{display:none!important}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.button-link{display:inline-flex;align-items:center;justify-content:center;min-height:2.8rem;padding:.65rem 1.1rem;border:2px solid var(--ink);border-radius:999px;background:#ffd84a;color:var(--ink);font-weight:900;text-decoration:none}
+.button-link.secondary{background:#fff}
+.button-link:hover{translate:0 -2px;box-shadow:3px 3px 0 var(--ink)}
+.status{display:inline-flex;align-items:center;padding:.2rem .65rem;border:1.5px solid currentColor;border-radius:999px;font-size:.8rem;font-weight:900}
+.project-card{padding:1.5rem;min-height:13rem;display:flex;flex-direction:column;align-items:flex-start;gap:.7rem}
+.project-card h3{font-size:1.5rem;font-weight:900}
+.project-card p{color:var(--sub)}
+.note{padding:1rem 1.2rem;border-left:5px solid #ffd84a;background:#fff9df;border-radius:.25rem}
+footer nav{margin:.75rem 0 1rem}
+footer small{color:var(--sub)}
+@media(max-width:700px){
+  .w{padding-left:1rem;padding-right:1rem}
+  header{align-items:flex-start}
+  header nav{width:100%;gap:.35rem .9rem}
+  header nav a{font-size:.9rem}
+  .hero{min-height:31rem;border-radius:1.25rem;box-shadow:6px 6px 0 #2f4bff}
+  .hero.game{box-shadow:6px 6px 0 #ffd84a}
+  section{padding-top:3.5rem}
+  .band{margin-top:2.5rem}
+  footer{padding-top:3.5rem}
+}
+@media(min-width:701px) and (max-width:980px){
+  header nav{gap:.5rem 1rem}
+}
 .page>h2{font-size:clamp(2.2rem,8vw,4.5rem);margin-top:1.5rem}
 .sub{font-size:1.6rem;font-weight:900;margin-bottom:1rem}
 .steps{list-style:none;padding:0;counter-reset:s;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
@@ -77,8 +126,9 @@ nav a[aria-current]{text-decoration:underline 4px #ffd84a}
 </style>
 </head>
 <body>
-<header class="w"><a class="logo" href="#top">KuroLab</a><nav><a href="#about">チーム紹介</a><a href="#members">メンバー</a><a href="#works">作品</a><a href="#news">お知らせ</a><a href="#rules">ルール</a><a href="#join">メンバー募集</a><a href="#contact">連絡</a></nav></header>
-<main class="w">
+<a class="skip-link" href="#main-content">本文へスキップ</a>
+<header class="w" id="top"><a class="logo" href="#top">KuroLab</a><nav aria-label="メインナビゲーション"><a href="#about">チーム紹介</a><a href="#members">メンバー</a><a href="#works">作品</a><a href="#news">お知らせ</a><a href="#rules">ルール</a><a href="#join">メンバー募集</a><a href="#contact">連絡</a></nav></header>
+<main class="w" id="main-content">
 <div id="home">
 <div class="hero" id="hero">
 <canvas id="net" aria-hidden="true"></canvas>
@@ -88,28 +138,58 @@ nav a[aria-current]{text-decoration:underline 4px #ffd84a}
 <div class="sw" role="group" aria-label="背景を切り替える"><button type="button" data-k="sns" aria-pressed="true">SNS</button><button type="button" data-k="game" aria-pressed="false">ゲーム</button></div>
 </div>
 <div class="band" aria-hidden="true"><div id="band"></div></div>
-<section id="about"><h2>チーム紹介</h2><p class="about">KuroLabは、SNSとゲームをつくる開発チームです。「あったら楽しい」を自分たちの手で形にして、使う人や遊ぶ人が笑顔になるものを目指しています。</p></section>
+<section id="about"><h2>チーム紹介</h2>
+<p class="about">KuroLabは、SNSとゲームを中心に、Webサービスづくりに取り組む開発チームです。「あったら楽しい」を自分たちの手で形にして、使う人や遊ぶ人が笑顔になるものを目指しています。</p>
+<div class="grid" style="margin-top:1.5rem">
+  <div class="box pad"><h3>大切にすること</h3><p>アイデアを形にすること、使う人の視点で考えること、チームで相談しながら改善することを大切にします。</p></div>
+  <div class="box pad"><h3>活動内容</h3><p>SNS・ゲーム・Webサービスの企画、デザイン、開発、テスト、公開後の改善に取り組みます。</p></div>
+</div></section>
 <section id="make"><h2>つくるもの</h2><div class="grid">
 <div class="box make"><h3>SNS</h3><p>日々のできごとや好きなものを、心地よく共有できるサービス。</p></div>
 <div class="box make"><h3>ゲーム</h3><p>すぐに遊べて、誰かに話したくなる作品。</p></div>
 </div></section>
-<section id="members"><h2>メンバー</h2><p>ニックネームで紹介します。名前とコメントは仮の内容です。</p><br><div class="grid members">
-<article class="box m"><div class="face" style="--c:#2f4bff;--r:50%" aria-hidden="true"><i></i></div><h3>ニックネーム1</h3><p><b>リーダー</b></p><p>チームのまとめ役。</p><p>好きなもの：準備中</p></article>
-<article class="box m"><div class="face" style="--c:#6fe3b4;--r:12%" aria-hidden="true"><i></i></div><h3>ニックネーム2</h3><p><b>プログラム</b></p><p>SNSやゲームを動かす担当。</p><p>好きな言語：準備中</p></article>
-<article class="box m"><div class="face" style="--c:#ff8fb4;--r:0;--p:polygon(50% 0,100% 100%,0 100%)" aria-hidden="true"><i></i></div><h3>ニックネーム3</h3><p><b>デザイン</b></p><p>画面やキャラクターづくり担当。</p><p>好きな色：準備中</p></article>
-<article class="box m"><div class="face" style="--c:#ffd84a;--r:50% 50% 0 0" aria-hidden="true"><i></i></div><h3>ニックネーム4</h3><p><b>企画</b></p><p>アイデアを考える担当。</p><p>好きなゲーム：準備中</p></article>
+<section id="members"><h2>メンバー</h2>
+<div class="box pad">
+  <h3>メンバー情報は準備中です</h3>
+  <p>公開の許可が確認できたメンバーから、公開用ニックネーム・担当・紹介コメントを掲載します。個人の本名、学校名、住所などは掲載しません。</p>
 </div></section>
-<section id="works"><h2>作品</h2><div class="box works"><p class="big">準備中</p><p>最初の作品ができたら、ここで公開します。</p></div></section>
+<section id="works"><h2>作品・プロジェクト</h2>
+<p class="about" style="font-size:1.05rem;margin-bottom:1.25rem">KuroLabの作品情報は、公開できる内容が整い次第ここに掲載します。</p>
+<div class="grid">
+  <article class="box project-card">
+    <span class="status">公開準備中</span>
+    <h3>SNSプロジェクト</h3>
+    <p>企画・開発情報を整理しています。公開時には機能、画面、使い方を紹介します。</p>
+  </article>
+  <article class="box project-card">
+    <span class="status">公開準備中</span>
+    <h3>ゲームプロジェクト</h3>
+    <p>作品の内容やプレイ方法を公開できる段階になったら、スクリーンショットと紹介を追加します。</p>
+  </article>
+</div>
+<div class="actions"><a class="button-link secondary" href="https://github.com/Kuro-lab-studio/kuro_HP" target="_blank" rel="noopener noreferrer">このサイトのGitHubを見る</a></div>
+</section>
 <section id="news"><h2>お知らせ・活動記録</h2><ul class="news">
 <li><time datetime="2026-12-25">2026.12.25</time><span>公式ページを作りました。</span></li>
 <li><time>日付未定</time><span>チーム「KuroLab」を結成しました。</span></li>
 </ul></section>
-<section id="contact"><h2>連絡先・参加方法</h2><div class="grid">
-<div class="box pad"><h3>公式SNS・リポジトリ</h3><p>準備中です。開設したら、ここにリンクを載せます。</p></div>
-<div class="box pad"><h3>お問い合わせ</h3><p>チーム専用の窓口を準備中です。</p></div>
-<a class="box pad link" href="#join"><h3>メンバー募集</h3><p>担当、参加条件、参加までの流れを見る</p></a>
-<a class="box pad link" href="#rules"><h3>チームルール</h3><p>活動の約束を見る</p></a>
-</div></section>
+<section id="contact"><h2>連絡先・参加方法</h2>
+<div class="grid">
+  <div class="box pad">
+    <h3>GitHub</h3>
+    <p>このサイトのソースコードや更新内容を確認できます。</p>
+    <div class="actions"><a class="button-link" href="https://github.com/Kuro-lab-studio/kuro_HP" target="_blank" rel="noopener noreferrer">GitHubリポジトリを見る</a></div>
+  </div>
+  <div class="box pad">
+    <h3>不具合・改善提案</h3>
+    <p>サイトの不具合や改善案は、GitHubの公開Issueで受け付けます。投稿は誰でも閲覧できるため、個人情報・メールアドレス・学校名などは書かないでください。</p>
+    <div class="actions"><a class="button-link secondary" href="https://github.com/Kuro-lab-studio/kuro_HP/issues" target="_blank" rel="noopener noreferrer">公開Issueを見る</a></div>
+  </div>
+  <a class="box pad link" href="#join"><h3>メンバー募集</h3><p>募集状況・参加条件・参加までの流れを見る</p></a>
+  <a class="box pad link" href="#rules"><h3>チームルール</h3><p>チームで活動するときの約束を見る</p></a>
+</div>
+<p class="note" style="margin-top:1.25rem">個別相談や非公開の問い合わせ窓口は、正式な運用方法が決まり次第案内します。現在、専用のお問い合わせフォームはありません。</p>
+</section>
 </div>
 <div class="page" data-page="rules" hidden><p><a href="#top">トップに戻る</a></p><h2>チームルール</h2><p class="about">みんなが安心して活動するための約束です（案）。</p><section><div class="grid">
 <div class="box pad"><h3>基本の約束</h3><ul><li>相手を大切にし、悪口や仲間はずれをしない</li><li>意見がちがうときは、理由を伝えて話し合う</li><li>できないことや遅れそうなことは、早めに伝える</li></ul></div>
@@ -117,25 +197,33 @@ nav a[aria-current]{text-decoration:underline 4px #ffd84a}
 <div class="box pad"><h3>作品づくり</h3><ul><li>他の人の絵・音楽・文章を無断で使わない</li><li>使った素材は、出どころを記録する</li><li>公開する前に、チームで確認する</li></ul></div>
 <div class="box pad"><h3>連絡と安全</h3><ul><li>連絡はチームで決めた場所を使う</li><li>ネットで知り合った人と、ひとりで会わない</li><li>困ったことは、信頼できる大人に相談する</li></ul></div>
 </div></section><section><h3 class="sub">ルールが守れないとき</h3><p>まず話し合います。くり返す場合は、活動をお休みしてもらうことがあります。</p></section></div>
-<div class="page" data-page="join" hidden><p><a href="#top">トップに戻る</a></p><h2>メンバー募集</h2><p class="about">SNSやゲームを一緒につくる仲間の募集ページです。現在、募集は準備中です。</p><section><h3 class="sub">募集予定の担当</h3><div class="grid">
+<div class="page" data-page="join" hidden><p><a href="#top">トップに戻る</a></p><h2>メンバー募集</h2><p class="about">SNSやゲームを一緒につくる仲間の募集ページです。現在は募集条件と安全な連絡方法を整えている段階で、正式な募集は開始していません。</p><section><h3 class="sub">募集予定の担当</h3><div class="grid">
 <div class="box pad"><h3>プログラム</h3><ul><li>SNSやゲームの仕組みをつくる</li></ul></div>
 <div class="box pad"><h3>デザイン</h3><ul><li>画面、キャラクター、ロゴをつくる</li></ul></div>
 <div class="box pad"><h3>企画</h3><ul><li>アイデアを出して、内容をまとめる</li></ul></div>
 </div></section><section><h3 class="sub">参加条件（案）</h3><div class="grid">
 <div class="box pad"><h3>お願いしたいこと</h3><ul><li>ものづくりが好き</li><li>チームルールを守れる</li><li>未成年の人は、保護者の同意がある</li></ul></div>
 </div><p><br><a href="#rules">チームルールを読む</a></p></section><section><h3 class="sub">参加までの流れ</h3><ol class="grid steps"><li class="box pad"><h3>応募する</h3><p>募集の窓口ができたら、そこから連絡します。</p></li><li class="box pad"><h3>話してみる</h3><p>やりたいことや、できることを聞かせてもらいます。</p></li><li class="box pad"><h3>ルールを確認する</h3><p>チームルールと参加条件を確認します。</p></li><li class="box pad"><h3>参加する</h3><p>担当を決めて、活動を始めます。</p></li></ol></section><section class="faq"><h3 class="sub">よくある質問</h3><details><summary>初めてでも応募できますか？</summary><p>募集を始めるときに、条件と一緒にお知らせします。</p></details><details><summary>担当はひとつだけですか？</summary><p>相談して決めます。</p></details><details><summary>お金はかかりますか？</summary><p>募集を始めるときにお知らせします。</p></details></section></div>
-<div class="page" data-page="privacy" hidden><p><a href="#top">トップに戻る</a></p><h2>個人情報の扱い</h2><p class="about">このサイトには入力フォームがなく、チームが閲覧者の情報を集める仕組みはありません（案）。</p><section><div class="grid">
-<div class="box pad"><h3>掲載する情報</h3><ul><li>メンバーはニックネームで紹介する</li><li>本名や顔写真は載せない</li></ul></div>
-<div class="box pad"><h3>修正と削除</h3><ul><li>掲載内容の修正や削除は、お問い合わせ窓口の開設後に受け付ける</li></ul></div>
+<div class="page" data-page="privacy" hidden><p><a href="#top">トップに戻る</a></p><h2>個人情報の扱い</h2><p class="about">このページでは、KuroLab公式サイトにおける情報の掲載方針と外部サービスの利用について説明します。</p><section><div class="grid">
+<div class="box pad"><h3>掲載する情報</h3><ul><li>メンバーは公開用ニックネームを基本とする</li><li>本名・学校名・住所・個人の連絡先は掲載しない</li><li>本人の確認・同意が取れた内容だけを掲載する</li></ul></div>
+<div class="box pad"><h3>フォーム・アクセス解析</h3><ul><li>現在、このサイトには入力フォームやアクセス解析タグを設置していない</li><li>GitHub Pagesによるサイト配信に伴い、ホスティング事業者側で技術的なアクセス情報が処理される場合がある</li></ul></div>
+<div class="box pad"><h3>外部サービス</h3><ul><li>Webフォントの読み込みにGoogle Fontsを利用している</li><li>GitHubへのリンクを開くと、GitHub側のプライバシーポリシーが適用される</li></ul></div>
+<div class="box pad"><h3>修正と削除</h3><ul><li>掲載内容の修正・削除は、GitHubの公開Issueではなく、チームが別途案内する適切な窓口で受け付ける</li><li>窓口が整うまでは、個人情報を公開Issueに投稿しない</li></ul></div>
 </div></section></div>
 </main>
-<footer class="w"><a href="#privacy">個人情報の扱い</a><br>© 2026 KuroLab</footer>
+<footer class="w">
+  <a class="logo" href="#top">KuroLab</a>
+  <nav aria-label="フッターナビゲーション">
+    <a href="#about">チーム紹介</a><a href="#works">作品</a><a href="#news">お知らせ</a><a href="#join">メンバー募集</a><a href="#contact">連絡先</a><a href="#privacy">個人情報の扱い</a>
+  </nav>
+  <small>© 2026 KuroLab. 内容は予告なく更新される場合があります。</small>
+</footer>
 <script>
 const $=id=>document.getElementById(id),hero=$("hero"),cv=$("net"),c=cv.getContext("2d");
 const still=false;
 $("band").textContent="SNS ● ゲーム ● KuroLab ● ".repeat(8);
 let W,H;
-const size=()=>{W=cv.width=cv.clientWidth;H=cv.height=cv.clientHeight};
+const size=()=>{const dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);c.setTransform(dpr,0,0,dpr,0,0)};
 size();
 const ns=Array.from({length:Math.min(40,W/18|0)},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6}));
 function draw(){
@@ -151,6 +239,7 @@ ns.slice(i+1).forEach(b=>{const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<100){c.global
 if(!still)requestAnimationFrame(draw)}
 draw();
 addEventListener("resize",()=>{size();if(still)draw()});
+if("ResizeObserver" in window){const heroObserver=new ResizeObserver(()=>{size();if(still)draw()});heroObserver.observe(hero)}
 const bs=document.querySelectorAll(".sw button");
 bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.setAttribute("aria-pressed",x===b));hero.classList.toggle("game",b.dataset.k==="game");if(still)draw()});
 const subs=[...document.querySelectorAll("[data-page]")];
@@ -159,7 +248,7 @@ subs.forEach(p=>p.hidden=p!==page);$("home").hidden=!!page;
 document.querySelectorAll("header nav a").forEach(a=>a.hash==="#"+id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
 if(!page){size();if(still)draw()}
 const t=!page&&id&&$(id);
-if(t)t.scrollIntoView();else if(id)scrollTo({top:0,behavior:"instant"})}
+if(t)t.scrollIntoView({block:"start"});else if(id)scrollTo({top:0,behavior:"instant"})}
 addEventListener("hashchange",route);route();
 </script>
 </body>
