@@ -18,6 +18,7 @@
 <meta property="og:image" content="https://kuro-lab-studio.github.io/kuro_HP/ogp.svg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/svg+xml">
 <meta property="og:image:alt" content="KuroLab — アイデアを、カタチに。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="KuroLab｜SNS・ゲームをつくる開発チーム">
@@ -236,8 +237,9 @@ if(g)c.fillRect(a.x,a.y,10,10);
 else{c.beginPath();c.arc(a.x,a.y,3,0,7);c.fill();
 ns.slice(i+1).forEach(b=>{const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<100){c.globalAlpha=(1-d/100)*.35;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}})}
 });
-if(!still)requestAnimationFrame(draw)}
+if(!still&&!document.hidden)requestAnimationFrame(draw)}
 draw();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw()});
 addEventListener("resize",()=>{size();if(still)draw()});
 if("ResizeObserver" in window){const heroObserver=new ResizeObserver(()=>{size();if(still)draw()});heroObserver.observe(hero)}
 const bs=document.querySelectorAll(".sw button");
