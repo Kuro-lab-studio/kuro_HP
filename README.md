@@ -9,6 +9,7 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/
 ## ファイル構成
 
 - `index.html` — ブランドサイトのトップページと各案内ページ
+- `styles.css` — サイト全体のスタイル
 - `logo.svg` — KuroLabの横組みロゴ
 - `logo-mark.svg` — 黒猫と軌道のシンボルロゴ
 - `favicon.svg` — ブラウザー用アイコン
