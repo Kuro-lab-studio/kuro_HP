@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KuroLab 公式サイト</title>
+<meta name="claude:search" content="SNSとゲームを作るチームKuroLabの公式サイト。白地に黄色と青を使ったポスター風で、動く背景の「SNS」「ゲーム」切り替え、流れる帯、チーム紹介、メンバー紹介、お知らせ、連絡先を載せ、チームルール、メンバー募集、個人情報の扱いのサブページがある。">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#101014;--sub:#50535f;--a:#2f4bff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:#fff;color:var(--ink);font:400 16px/1.8 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:hidden}
+.w{max-width:66rem;margin:auto;padding-left:1.25rem;padding-right:1.25rem}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;padding-top:1rem;padding-bottom:1rem}
+.logo,h1,.big,.band{font-family:Unbounded,"Zen Kaku Gothic New",sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:1.25rem}
+nav a{color:var(--ink);text-decoration:none;font-weight:900}
+nav a:hover{text-decoration:underline 4px #ffd84a}
+:focus-visible{outline:3px solid #2f4bff;outline-offset:3px}
+.hero{position:relative;overflow:hidden;min-height:36rem;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;border:3px solid var(--ink);border-radius:2rem;padding:clamp(1.25rem,5vw,3.5rem);box-shadow:10px 10px 0 #2f4bff}
+.hero.game{--a:#ffd84a;box-shadow:10px 10px 0 #ffd84a}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero>:not(canvas){position:relative;pointer-events:none}
+.hero>.sw{pointer-events:auto;display:flex;gap:.5rem}
+h1{font-size:clamp(3.5rem,17vw,11rem);line-height:1;text-shadow:.04em .04em 0 var(--a);animation:up .7s both}
+@keyframes up{from{opacity:0;translate:0 30px}}
+.lead{font-size:clamp(1.2rem,3vw,1.8rem);font-weight:900;margin:1.5rem 0 1rem}
+.sw button{font:900 1rem "Zen Kaku Gothic New",sans-serif;padding:.6rem 1.5rem;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:99px;cursor:pointer}
+.sw button[aria-pressed="true"]{background:#ffd84a}
+.band{margin:3.5rem -2rem 0;rotate:-2deg;background:#ffd84a;border-block:3px solid var(--ink);overflow:hidden;white-space:nowrap}
+.band div{display:inline-block;font-size:1.4rem;line-height:2.4;animation:run 30s linear infinite}
+@keyframes run{to{translate:-50%}}
+section{padding-top:5rem}
+h2{font-size:clamp(1.8rem,5vw,3rem);font-weight:900;line-height:1.3;margin-bottom:1.25rem}
+.grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.members{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.box{border:3px solid var(--ink);border-radius:1.25rem;box-shadow:6px 6px 0 var(--ink);transition:translate .2s}
+.box:hover{translate:0 -4px}
+.make{padding:2rem;min-height:13rem;display:flex;flex-direction:column;justify-content:flex-end;background:#2f4bff;color:#fff}
+.make+.make{background:#ffd84a;color:var(--ink)}
+.make h3{font-size:2.2rem;font-weight:900}
+.m{overflow:hidden}
+.face{height:10rem;background:var(--c);display:grid;place-items:center;border-bottom:3px solid var(--ink)}
+.face i{width:5.5rem;height:5.5rem;background:var(--ink);border-radius:var(--r);clip-path:var(--p,none)}
+.m h3,.m summary,.m details p{padding:0 1rem}
+.m h3{padding-top:.75rem;font-weight:900;font-size:1.25rem}
+.m summary{cursor:pointer;padding-bottom:.75rem;color:var(--sub)}
+.m details p{padding-bottom:1rem}
+.works{padding:2rem}
+.big{font-size:clamp(2.5rem,11vw,6rem);line-height:1.3}
+footer{padding-top:5rem;padding-bottom:2rem}
+.logo{display:flex;align-items:center;gap:.6rem;font-size:1.3rem}
+.logo::before,.mark{content:"K";display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:30%;background:var(--ink);color:#ffd84a}
+.hero>.mark{width:5rem;height:5rem;font:800 2.6rem Unbounded,sans-serif;box-shadow:6px 6px 0 #2f4bff;margin-bottom:1.5rem}
+.about{font-size:clamp(1.15rem,2.5vw,1.5rem);font-weight:700;max-width:34em}
+.pad{padding:1.5rem}
+.pad h3{font-weight:900;font-size:1.3rem;margin-bottom:.5rem}
+.pad ul{padding-left:1.2rem}
+.news{list-style:none;padding:0;border-top:3px solid var(--ink)}
+.news li{display:flex;flex-wrap:wrap;gap:.25rem 2rem;padding:1.1rem 0;border-bottom:3px solid var(--ink)}
+.news time{font-weight:900;min-width:7rem}
+.m p{padding:0 1rem}
+.m p:last-child{padding-bottom:1rem;color:var(--sub)}
+a{color:var(--ink)}
+.logo,.link{text-decoration:none}
+.link{display:block}
+nav a[aria-current]{text-decoration:underline 4px #ffd84a}
+.page>h2{font-size:clamp(2.2rem,8vw,4.5rem);margin-top:1.5rem}
+.sub{font-size:1.6rem;font-weight:900;margin-bottom:1rem}
+.steps{list-style:none;padding:0;counter-reset:s;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.steps li{counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:#ffd84a;border:3px solid var(--ink);font:800 1.2rem Unbounded,sans-serif;margin-bottom:.75rem}
+.faq details{border-bottom:2px solid var(--ink);padding:1rem 0}
+.faq summary{font-weight:900;cursor:pointer}
+
+</style>
+</head>
+<body>
+<header class="w"><a class="logo" href="#top">KuroLab</a><nav><a href="#about">チーム紹介</a><a href="#members">メンバー</a><a href="#works">作品</a><a href="#news">お知らせ</a><a href="#rules">ルール</a><a href="#join">メンバー募集</a><a href="#contact">連絡</a></nav></header>
+<main class="w">
+<div id="home">
+<div class="hero" id="hero">
+<canvas id="net" aria-hidden="true"></canvas>
+<div class="mark" aria-hidden="true">K</div>
+<h1 aria-label="KuroLab">Kuro<br>Lab</h1>
+<p class="lead">SNSとゲームで、毎日をもっと楽しくする開発チーム。</p>
+<div class="sw" role="group" aria-label="背景を切り替える"><button type="button" data-k="sns" aria-pressed="true">SNS</button><button type="button" data-k="game" aria-pressed="false">ゲーム</button></div>
+</div>
+<div class="band" aria-hidden="true"><div id="band"></div></div>
+<section id="about"><h2>チーム紹介</h2><p class="about">KuroLabは、SNSとゲームをつくる開発チームです。「あったら楽しい」を自分たちの手で形にして、使う人や遊ぶ人が笑顔になるものを目指しています。</p></section>
+<section id="make"><h2>つくるもの</h2><div class="grid">
+<div class="box make"><h3>SNS</h3><p>日々のできごとや好きなものを、心地よく共有できるサービス。</p></div>
+<div class="box make"><h3>ゲーム</h3><p>すぐに遊べて、誰かに話したくなる作品。</p></div>
+</div></section>
+<section id="members"><h2>メンバー</h2><p>ニックネームで紹介します。名前とコメントは仮の内容です。</p><br><div class="grid members">
+<article class="box m"><div class="face" style="--c:#2f4bff;--r:50%" aria-hidden="true"><i></i></div><h3>ニックネーム1</h3><p><b>リーダー</b></p><p>チームのまとめ役。</p><p>好きなもの：準備中</p></article>
+<article class="box m"><div class="face" style="--c:#6fe3b4;--r:12%" aria-hidden="true"><i></i></div><h3>ニックネーム2</h3><p><b>プログラム</b></p><p>SNSやゲームを動かす担当。</p><p>好きな言語：準備中</p></article>
+<article class="box m"><div class="face" style="--c:#ff8fb4;--r:0;--p:polygon(50% 0,100% 100%,0 100%)" aria-hidden="true"><i></i></div><h3>ニックネーム3</h3><p><b>デザイン</b></p><p>画面やキャラクターづくり担当。</p><p>好きな色：準備中</p></article>
+<article class="box m"><div class="face" style="--c:#ffd84a;--r:50% 50% 0 0" aria-hidden="true"><i></i></div><h3>ニックネーム4</h3><p><b>企画</b></p><p>アイデアを考える担当。</p><p>好きなゲーム：準備中</p></article>
+</div></section>
+<section id="works"><h2>作品</h2><div class="box works"><p class="big">準備中</p><p>最初の作品ができたら、ここで公開します。</p></div></section>
+<section id="news"><h2>お知らせ・活動記録</h2><ul class="news">
+<li><time datetime="2026-12-25">2026.12.25</time><span>公式ページを作りました。</span></li>
+<li><time>日付未定</time><span>チーム「KuroLab」を結成しました。</span></li>
+</ul></section>
+<section id="contact"><h2>連絡先・参加方法</h2><div class="grid">
+<div class="box pad"><h3>公式SNS・リポジトリ</h3><p>準備中です。開設したら、ここにリンクを載せます。</p></div>
+<div class="box pad"><h3>お問い合わせ</h3><p>チーム専用の窓口を準備中です。</p></div>
+<a class="box pad link" href="#join"><h3>メンバー募集</h3><p>担当、参加条件、参加までの流れを見る</p></a>
+<a class="box pad link" href="#rules"><h3>チームルール</h3><p>活動の約束を見る</p></a>
+</div></section>
+</div>
+<div class="page" data-page="rules" hidden><p><a href="#top">トップに戻る</a></p><h2>チームルール</h2><p class="about">みんなが安心して活動するための約束です（案）。</p><section><div class="grid">
+<div class="box pad"><h3>基本の約束</h3><ul><li>相手を大切にし、悪口や仲間はずれをしない</li><li>意見がちがうときは、理由を伝えて話し合う</li><li>できないことや遅れそうなことは、早めに伝える</li></ul></div>
+<div class="box pad"><h3>個人情報</h3><ul><li>本名・顔写真・住所・学校名を公開しない</li><li>パスワードは他の人に教えない</li><li>メンバーの情報を勝手に外へ出さない</li></ul></div>
+<div class="box pad"><h3>作品づくり</h3><ul><li>他の人の絵・音楽・文章を無断で使わない</li><li>使った素材は、出どころを記録する</li><li>公開する前に、チームで確認する</li></ul></div>
+<div class="box pad"><h3>連絡と安全</h3><ul><li>連絡はチームで決めた場所を使う</li><li>ネットで知り合った人と、ひとりで会わない</li><li>困ったことは、信頼できる大人に相談する</li></ul></div>
+</div></section><section><h3 class="sub">ルールが守れないとき</h3><p>まず話し合います。くり返す場合は、活動をお休みしてもらうことがあります。</p></section></div>
+<div class="page" data-page="join" hidden><p><a href="#top">トップに戻る</a></p><h2>メンバー募集</h2><p class="about">SNSやゲームを一緒につくる仲間の募集ページです。現在、募集は準備中です。</p><section><h3 class="sub">募集予定の担当</h3><div class="grid">
+<div class="box pad"><h3>プログラム</h3><ul><li>SNSやゲームの仕組みをつくる</li></ul></div>
+<div class="box pad"><h3>デザイン</h3><ul><li>画面、キャラクター、ロゴをつくる</li></ul></div>
+<div class="box pad"><h3>企画</h3><ul><li>アイデアを出して、内容をまとめる</li></ul></div>
+</div></section><section><h3 class="sub">参加条件（案）</h3><div class="grid">
+<div class="box pad"><h3>お願いしたいこと</h3><ul><li>ものづくりが好き</li><li>チームルールを守れる</li><li>未成年の人は、保護者の同意がある</li></ul></div>
+</div><p><br><a href="#rules">チームルールを読む</a></p></section><section><h3 class="sub">参加までの流れ</h3><ol class="grid steps"><li class="box pad"><h3>応募する</h3><p>募集の窓口ができたら、そこから連絡します。</p></li><li class="box pad"><h3>話してみる</h3><p>やりたいことや、できることを聞かせてもらいます。</p></li><li class="box pad"><h3>ルールを確認する</h3><p>チームルールと参加条件を確認します。</p></li><li class="box pad"><h3>参加する</h3><p>担当を決めて、活動を始めます。</p></li></ol></section><section class="faq"><h3 class="sub">よくある質問</h3><details><summary>初めてでも応募できますか？</summary><p>募集を始めるときに、条件と一緒にお知らせします。</p></details><details><summary>担当はひとつだけですか？</summary><p>相談して決めます。</p></details><details><summary>お金はかかりますか？</summary><p>募集を始めるときにお知らせします。</p></details></section></div>
+<div class="page" data-page="privacy" hidden><p><a href="#top">トップに戻る</a></p><h2>個人情報の扱い</h2><p class="about">このサイトには入力フォームがなく、チームが閲覧者の情報を集める仕組みはありません（案）。</p><section><div class="grid">
+<div class="box pad"><h3>掲載する情報</h3><ul><li>メンバーはニックネームで紹介する</li><li>本名や顔写真は載せない</li></ul></div>
+<div class="box pad"><h3>修正と削除</h3><ul><li>掲載内容の修正や削除は、お問い合わせ窓口の開設後に受け付ける</li></ul></div>
+</div></section></div>
+</main>
+<footer class="w"><a href="#privacy">個人情報の扱い</a><br>© 2026 KuroLab</footer>
+<script>
+const $=id=>document.getElementById(id),hero=$("hero"),cv=$("net"),c=cv.getContext("2d");
+const still=false;
+$("band").textContent="SNS ● ゲーム ● KuroLab ● ".repeat(8);
+let W,H;
+const size=()=>{W=cv.width=cv.clientWidth;H=cv.height=cv.clientHeight};
+size();
+const ns=Array.from({length:Math.min(40,W/18|0)},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6}));
+function draw(){
+const g=hero.classList.contains("game");
+c.clearRect(0,0,W,H);c.fillStyle=c.strokeStyle=g?"#e0a800":"#2f4bff";
+ns.forEach((a,i)=>{
+if(!still){a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>W)a.vx*=-1;if(a.y<0||a.y>H)a.vy*=-1}
+c.globalAlpha=.5;
+if(g)c.fillRect(a.x,a.y,10,10);
+else{c.beginPath();c.arc(a.x,a.y,3,0,7);c.fill();
+ns.slice(i+1).forEach(b=>{const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<100){c.globalAlpha=(1-d/100)*.35;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}})}
+});
+if(!still)requestAnimationFrame(draw)}
+draw();
+addEventListener("resize",()=>{size();if(still)draw()});
+const bs=document.querySelectorAll(".sw button");
+bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.setAttribute("aria-pressed",x===b));hero.classList.toggle("game",b.dataset.k==="game");if(still)draw()});
+const subs=[...document.querySelectorAll("[data-page]")];
+function route(){const id=location.hash.slice(1),page=subs.find(p=>p.dataset.page===id);
+subs.forEach(p=>p.hidden=p!==page);$("home").hidden=!!page;
+document.querySelectorAll("header nav a").forEach(a=>a.hash==="#"+id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+if(!page){size();if(still)draw()}
+const t=!page&&id&&$(id);
+if(t)t.scrollIntoView();else if(id)scrollTo({top:0,behavior:"instant"})}
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
