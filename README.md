@@ -1,6 +1,6 @@
-# KuroLab 公式サイト
+# KUROLABTEAM 公式サイト
 
-KuroLabの公式サイトです。SNS・ゲーム・Webサービスづくりに取り組むチームの紹介、作品情報、お知らせ、参加案内を掲載します。
+「PLAY THE LAB.」をテーマにしたKUROLABTEAMの公式サイトです。カラフルなブロックをモチーフにしたデザインと遊び心のある操作で、研究・開発・創作の活動や成果を分かりやすく紹介します。
 
 ## 公開サイト
 
@@ -8,7 +8,7 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/
 
 ## ファイル構成
 
-- `index.html` — トップページと各案内ページ
+- `index.html` — ブランドサイトのトップページと各案内ページ
 - `logo.svg` — KuroLabの横組みロゴ
 - `logo-mark.svg` — 黒猫と軌道のシンボルロゴ
 - `favicon.svg` — ブラウザー用アイコン
