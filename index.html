@@ -137,7 +137,7 @@
       <button class="member-carousel-button" id="member-next" type="button" aria-label="次のメンバーへ" aria-controls="member-carousel">→</button>
     </div>
   </div>
-  <div class="member-carousel" id="member-carousel" role="region" aria-label="5人のメンバーカード。横にスライドして閲覧できます。" tabindex="0">
+  <div class="member-carousel" id="member-carousel" role="region" aria-label="メンバーカード。横にスライドして閲覧できます。" tabindex="0">
     <article class="member-card member-card--yellow" data-reveal>
       <div class="member-portrait" role="img" aria-label="xiaoheiをイメージしたブロックイラスト">
         <span class="member-portrait-tag" aria-hidden="true">PROFILE / 001</span><span class="member-avatar-mark" aria-hidden="true">x</span><span class="member-portrait-spark" aria-hidden="true">✳</span>
@@ -184,6 +184,11 @@
 </main>
 <footer class="w site-footer">
   <div class="footer-brand"><a class="wordmark" href="#top" aria-label="KUROLABTEAM ホーム">KURO<span>LAB</span>TEAM</a><p>Curiosity Creates the Future.</p></div>
+  <nav class="footer-links" aria-label="おすすめのページ">
+    <a class="footer-link" href="#about">ABOUT　チームを知る</a>
+    <a class="footer-link" href="#project">PROJECT　研究・制作を見る</a>
+    <a class="footer-link" href="./join.html">COMMUNITY　メンバー募集</a>
+  </nav>
   <div class="footer-groups">
     <nav class="footer-group" aria-label="ABOUT">
       <h2>ABOUT</h2><ul><li><a href="#about">チーム紹介</a></li><li><a href="#what-we-do">活動内容</a></li><li><a href="#member">メンバー紹介</a></li></ul>
@@ -246,19 +251,82 @@ scheduleClosingBuild();
 const memberCarousel=document.getElementById("member-carousel");
 const memberPrevious=document.getElementById("member-previous");
 const memberNext=document.getElementById("member-next");
+const memberCarouselCount=document.querySelector(".member-carousel-count");
+const memberCards=[...memberCarousel.querySelectorAll(".member-card")];
+let memberCloneCount=0,memberSlideStep=0,memberCarouselLoops=false,memberScrollTimer=0,memberResizeTimer=0;
+memberCarouselCount.textContent=`${String(memberCards.length).padStart(2,"0")} / MEMBER CARDS`;
+memberCarousel.setAttribute("aria-label",`${memberCards.length}人のメンバーカード。横にスライドして閲覧できます。`);
+function currentMemberIndex(){
+if(!memberCards.length||!memberSlideStep)return 0;
+const index=Math.round((memberCarousel.scrollLeft-memberCloneCount*memberSlideStep)/memberSlideStep);
+return memberCarouselLoops?(index%memberCards.length+memberCards.length)%memberCards.length:Math.max(0,Math.min(memberCards.length-1,index));
+}
+function normalizeMemberCarousel(){
+if(!memberCarouselLoops)return;
+const start=memberCloneCount*memberSlideStep,end=start+memberCards.length*memberSlideStep;
+const threshold=memberSlideStep/2;
+if(memberCarousel.scrollLeft<start-threshold)setMemberScrollPosition(memberCarousel.scrollLeft+memberCards.length*memberSlideStep);
+else if(memberCarousel.scrollLeft>=end-threshold)setMemberScrollPosition(memberCarousel.scrollLeft-memberCards.length*memberSlideStep);
+}
+function setMemberScrollPosition(left){
+memberCarousel.classList.add("is-jumping");
+memberCarousel.scrollLeft=left;
+void memberCarousel.offsetWidth;
+requestAnimationFrame(()=>requestAnimationFrame(()=>memberCarousel.classList.remove("is-jumping")));
+}
+function setupMemberCarousel(){
+clearTimeout(memberScrollTimer);
+const activeIndex=currentMemberIndex();
+memberCarousel.classList.add("is-jumping");
+memberCarousel.querySelectorAll("[data-member-clone]").forEach(clone=>clone.remove());
+const gap=parseFloat(getComputedStyle(memberCarousel).columnGap)||0;
+const step=memberCards[0]?.offsetWidth+gap||0;
+const visibleCount=step?Math.max(1,Math.ceil(memberCarousel.clientWidth/step)):1;
+memberCarouselLoops=memberCards.length>visibleCount;
+memberCloneCount=memberCarouselLoops?Math.min(visibleCount,memberCards.length-1):0;
+memberSlideStep=step;
+if(memberCloneCount){
+const cloneCard=card=>{
+const clone=card.cloneNode(true);
+clone.removeAttribute("data-reveal");
+clone.classList.remove("is-visible");
+clone.dataset.memberClone="true";
+clone.setAttribute("aria-hidden","true");
+return clone;
+};
+memberCarousel.prepend(...memberCards.slice(-memberCloneCount).map(cloneCard));
+memberCards.slice(0,memberCloneCount).forEach(card=>memberCarousel.append(cloneCard(card)));
+}
+const index=memberCarouselLoops?activeIndex:Math.min(activeIndex,Math.max(0,memberCards.length-1));
+memberCarousel.scrollLeft=(memberCloneCount+index)*memberSlideStep;
+void memberCarousel.offsetWidth;
+requestAnimationFrame(()=>requestAnimationFrame(()=>memberCarousel.classList.remove("is-jumping")));
+updateMemberCarouselControls();
+}
 function updateMemberCarouselControls(){
+if(memberCarouselLoops){
+memberPrevious.disabled=memberNext.disabled=false;
+return;
+}
 memberPrevious.disabled=memberCarousel.scrollLeft<=1;
 memberNext.disabled=memberCarousel.scrollLeft+memberCarousel.clientWidth>=memberCarousel.scrollWidth-1;
 }
 function scrollMemberCarousel(direction){
-const card=memberCarousel.querySelector(".member-card"),gap=parseFloat(getComputedStyle(memberCarousel).columnGap)||0;
-memberCarousel.scrollBy({left:direction*(card.getBoundingClientRect().width+gap),behavior:"smooth"});
+if(memberSlideStep)memberCarousel.scrollBy({left:direction*memberSlideStep,behavior:"smooth"});
 }
 memberPrevious.addEventListener("click",()=>scrollMemberCarousel(-1));
 memberNext.addEventListener("click",()=>scrollMemberCarousel(1));
-memberCarousel.addEventListener("scroll",updateMemberCarouselControls,{passive:true});
-addEventListener("resize",updateMemberCarouselControls);
+memberCarousel.addEventListener("scroll",()=>{
 updateMemberCarouselControls();
+clearTimeout(memberScrollTimer);
+if(memberCarouselLoops)memberScrollTimer=setTimeout(normalizeMemberCarousel,300);
+},{passive:true});
+memberCarousel.addEventListener("scrollend",()=>{
+clearTimeout(memberScrollTimer);
+normalizeMemberCarousel();
+});
+addEventListener("resize",()=>{clearTimeout(memberResizeTimer);memberResizeTimer=setTimeout(setupMemberCarousel,100)});
+setupMemberCarousel();
 if("IntersectionObserver" in window){
 document.documentElement.classList.add("motion-ready");
 const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
