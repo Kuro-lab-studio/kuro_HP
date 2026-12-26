@@ -173,7 +173,7 @@
 </section>
 <section id="contact">
   <p class="section-label">07 / CONTACT</p><h2>Let’s Connect.</h2>
-  <div class="contact-panel" data-reveal><h3>一緒に、次のアイデアを。</h3><p>サイトへの質問や改善提案は、GitHubの公開Issueからお寄せください。投稿は誰でも閲覧できるため、個人情報や非公開の相談は書かないでください。</p><a class="button-link" href="https://github.com/Kuro-lab-studio/kuro_HP/issues" target="_blank" rel="noopener noreferrer">サイトについて公開Issueで相談する ↗</a><p class="note">メンバー募集への応募窓口や、非公開のお問い合わせ窓口は準備中です。公開Issueに個人情報を投稿しないでください。</p></div>
+  <div class="contact-panel" data-reveal><h3>一緒に、次のアイデアを。</h3><p>サイトへの質問や改善提案は、GitHubの公開Issueからお寄せください。投稿は誰でも閲覧できるため、個人情報や非公開の相談は書かないでください。</p><a class="button-link" href="https://github.com/Kuro-lab-studio/kuro_HP/issues" target="_blank" rel="noopener noreferrer">公開Issueで相談する ↗</a><p class="note">メンバー募集への応募窓口や、非公開のお問い合わせ窓口は準備中です。公開Issueに個人情報を投稿しないでください。</p></div>
   <div class="legacy-links"><a href="./join.html">メンバー募集の案内</a><a href="./team-rules.html">チームルール</a><a href="./privacy.html">個人情報の扱い</a><a href="https://github.com/Kuro-lab-studio/kuro_HP" target="_blank" rel="noopener noreferrer">GitHubリポジトリ ↗</a></div>
   <div class="closing-build" data-reveal>
     <div class="closing-copy"><p class="section-label">THE NEXT EXPERIMENT STARTS HERE</p><h3>LET'S BUILD<br>SOMETHING!</h3><a class="button-link" href="#what-we-do">次のひらめきを探す ↗</a></div>
@@ -185,22 +185,16 @@
 <footer class="w site-footer">
   <div class="footer-brand"><a class="wordmark" href="#top" aria-label="KUROLABTEAM ホーム">KURO<span>LAB</span>TEAM</a><p>Curiosity Creates the Future.</p></div>
   <nav class="footer-links" aria-label="おすすめのページ">
-    <a class="footer-link" href="#about">ABOUT　チームを知る</a>
-    <a class="footer-link" href="#project">PROJECT　研究・制作を見る</a>
-    <a class="footer-link" href="./join.html">COMMUNITY　メンバー募集</a>
+    <a class="footer-card" href="#about"><span class="footer-card-copy"><strong>ABOUT</strong><small>チームの理念と活動を知る</small></span><span class="footer-card-arrow" aria-hidden="true">→</span></a>
+    <a class="footer-card" href="#project"><span class="footer-card-copy"><strong>PROJECT</strong><small>進行中の研究・開発を見る</small></span><span class="footer-card-arrow" aria-hidden="true">→</span></a>
+    <a class="footer-card" href="./join.html"><span class="footer-card-copy"><strong>COMMUNITY</strong><small>メンバー募集の案内を見る</small></span><span class="footer-card-arrow" aria-hidden="true">→</span></a>
   </nav>
   <div class="footer-groups">
-    <nav class="footer-group" aria-label="ABOUT">
-      <h2>ABOUT</h2><ul><li><a href="#about">チーム紹介</a></li><li><a href="#what-we-do">活動内容</a></li><li><a href="#member">メンバー紹介</a></li></ul>
+    <nav class="footer-group" aria-label="活動のページ">
+      <h2>ACTIVITY</h2><ul><li><a href="#what-we-do">活動内容</a></li><li><a href="#works">制作実績</a></li><li><a href="#journal">活動記録</a></li><li><a href="#member">メンバー紹介</a></li></ul>
     </nav>
-    <nav class="footer-group" aria-label="PROJECT">
-      <h2>PROJECT</h2><ul><li><a href="#project">プロジェクト</a></li><li><a href="#works">制作実績</a></li><li><a href="#journal">活動記録</a></li></ul>
-    </nav>
-    <nav class="footer-group" aria-label="COMMUNITY">
-      <h2>COMMUNITY</h2><ul><li><a href="#member">チーム関連</a></li><li><a href="./join.html">メンバー募集</a></li><li><a href="./team-rules.html">チームルール</a></li></ul>
-    </nav>
-    <nav class="footer-group" aria-label="SUPPORT">
-      <h2>SUPPORT</h2><ul><li><a href="https://github.com/Kuro-lab-studio/kuro_HP/issues" target="_blank" rel="noopener noreferrer">サポート（公開Issue）</a></li><li><a href="#contact">お問い合わせ</a></li><li><a href="./privacy.html">個人情報の扱い</a></li></ul>
+    <nav class="footer-group" aria-label="案内とサポート">
+      <h2>INFORMATION</h2><ul><li><a href="./team-rules.html">チームルール</a></li><li><a href="./privacy.html">個人情報の扱い</a></li><li><a href="#contact">お問い合わせ</a></li><li><a href="https://github.com/Kuro-lab-studio/kuro_HP/issues" target="_blank" rel="noopener noreferrer">サポート（公開Issue）</a></li></ul>
     </nav>
   </div>
   <small>© 2026 KUROLABTEAM. 内容は予告なく更新される場合があります。</small>
@@ -227,14 +221,6 @@ ideaText.classList.add("is-changing");
 }
 document.getElementById("idea-next").addEventListener("click",()=>{ideaIndex=(ideaIndex+1)%ideaPrompts.length;showIdea()});
 showIdea();
-const heroArt=document.querySelector(".hero-art");
-if(matchMedia("(pointer:fine)").matches){
-heroArt.addEventListener("pointermove",event=>{
-const bounds=heroArt.getBoundingClientRect(),x=(event.clientX-bounds.left)/bounds.width-.5,y=(event.clientY-bounds.top)/bounds.height-.5;
-heroArt.style.setProperty("--tilt-x",`${-y*8}deg`);heroArt.style.setProperty("--tilt-y",`${x*8}deg`);
-});
-heroArt.addEventListener("pointerleave",()=>{heroArt.style.removeProperty("--tilt-x");heroArt.style.removeProperty("--tilt-y")});
-}
 const closingBuild=document.querySelector(".closing-build");
 const closingBlocks=[...closingBuild.querySelectorAll(".toy-brick")];
 const clamp01=value=>Math.min(1,Math.max(0,value));
