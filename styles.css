@@ -16,7 +16,7 @@ h1{font-size:clamp(3.5rem,17vw,11rem);line-height:1;text-shadow:.04em .04em 0 va
 .band div{display:inline-block;font-size:1rem;line-height:3.1;letter-spacing:.12em}
 section{padding-top:var(--section-space)}
 h2{font-size:clamp(1.8rem,5vw,3rem);font-weight:900;line-height:1.3;margin-bottom:1.25rem}
-.grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
 .box{border:3px solid var(--ink);border-radius:1.25rem;box-shadow:6px 6px 0 var(--ink);transition:translate .2s}
 .box:hover{translate:0 -4px}
 .about{font-size:clamp(1.15rem,2.5vw,1.5rem);font-weight:700;max-width:34em}
@@ -41,7 +41,7 @@ section[id]{scroll-margin-top:1.5rem}
 .join-next-step>.status{background:var(--a)}
 .join-next-step>p:not(.status){max-width:48rem;margin-top:.75rem}
 .note{margin-top:1.25rem;padding:1rem 1.2rem;border-left:5px solid var(--a);background:#fff9df;border-radius:.25rem}
-.page>h1{font-size:clamp(2.2rem,8vw,4.5rem);line-height:.98;letter-spacing:-.065em;margin:1.5rem 0 1.25rem}
+.page>h1{font-size:clamp(2.2rem,8vw,4.5rem);line-height:1.05;letter-spacing:-.065em;margin:1.5rem 0 1.25rem}
 .sub{font-size:1.6rem;font-weight:900;margin-bottom:1rem}
 .steps{list-style:none;padding:0;counter-reset:s;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 .steps li{counter-increment:s}
@@ -170,7 +170,7 @@ section h2{max-width:13ch;font-size:clamp(2.6rem,7vw,6rem);line-height:1.05;lett
 .journal-list time{font:800 .8rem Unbounded,sans-serif}
 .journal-list span{font-weight:900}
 .journal-list b{font-size:.72rem;letter-spacing:.12em}
-.member-intro{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,.8fr);align-items:end;column-gap:2rem;row-gap:.5rem;max-width:70rem;margin-bottom:0}
+.member-intro{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,.8fr);align-items:start;column-gap:2rem;row-gap:.5rem;max-width:70rem;margin-bottom:0}
 .member-intro>.section-label,.member-intro h2{grid-column:1/-1}
 .member-intro>.section-label{margin-bottom:0}
 .member-intro h2{max-width:10ch;margin:.4rem 0 .5rem;font:900 clamp(3.1rem,8vw,7.5rem)/.9 Unbounded,sans-serif;letter-spacing:-.08em}
@@ -312,4 +312,7 @@ html.motion-ready [data-reveal].is-visible{opacity:1;transform:none}
 }
 @media(max-width:360px){
   .footer-links{grid-template-columns:1fr}
+  .band{margin-left:-1.1rem;margin-right:-1.1rem}
+  .member-intro{grid-template-columns:minmax(0,1fr)}
+  .closing-build h3{font-size:clamp(1.8rem,9vw,2.2rem)}
 }
