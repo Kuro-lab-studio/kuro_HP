@@ -4,4 +4,16 @@
     <loc>https://kuro-lab-studio.github.io/kuro_HP/</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://kuro-lab-studio.github.io/kuro_HP/team-rules.html</loc>
+    <changefreq>yearly</changefreq>
+  </url>
+  <url>
+    <loc>https://kuro-lab-studio.github.io/kuro_HP/join.html</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://kuro-lab-studio.github.io/kuro_HP/privacy.html</loc>
+    <changefreq>yearly</changefreq>
+  </url>
 </urlset>
