@@ -139,36 +139,6 @@
     </div>
   </div>
   <div class="member-carousel" id="member-carousel" role="region" aria-label="メンバーカード。横にスライドして閲覧できます。" tabindex="0">
-    <article class="member-card member-card--yellow" data-reveal>
-      <div class="member-portrait" role="img" aria-label="xiaoheiをイメージしたブロックイラスト">
-        <span class="member-portrait-tag" aria-hidden="true">PROFILE / 001</span><span class="member-avatar-mark" aria-hidden="true">x</span><span class="member-portrait-spark" aria-hidden="true">✳</span>
-      </div>
-      <div class="member-card-body"><p class="member-role">FOUNDER / LEADER</p><h3>xiaohei</h3><p class="member-bio">小学生の頃にコンピューターと出会い、好奇心と行動力でアイデアを形にするものづくり好き。</p><ul class="member-facts" aria-label="好きなこと"><li>LIKES / コンピューター</li><li>INTO / ものづくり</li></ul><blockquote class="member-quote"><span>MESSAGE</span><p>本人からの一言メッセージは準備中です。</p></blockquote></div>
-    </article>
-    <article class="member-card member-card--pink" data-reveal>
-      <div class="member-portrait" role="img" aria-label="サンプルメンバー02のブロックイラスト">
-        <span class="member-portrait-tag" aria-hidden="true">DEMO / 002</span><span class="member-avatar-mark" aria-hidden="true">02</span><span class="member-portrait-spark" aria-hidden="true">✳</span>
-      </div>
-      <div class="member-card-body"><p class="member-role">IDEA PLANNER</p><h3>DEMO 02</h3><p class="member-bio">ひらめきをメモして、みんなの「やってみたい」を形にする企画好き。</p><ul class="member-facts" aria-label="好きなこと"><li>LIKES / アイデア</li><li>INTO / 企画</li></ul><blockquote class="member-quote"><span>SAMPLE MESSAGE</span><p>まずはやってみよう！</p></blockquote></div>
-    </article>
-    <article class="member-card member-card--mint" data-reveal>
-      <div class="member-portrait" role="img" aria-label="サンプルメンバー03のブロックイラスト">
-        <span class="member-portrait-tag" aria-hidden="true">DEMO / 003</span><span class="member-avatar-mark" aria-hidden="true">03</span><span class="member-portrait-spark" aria-hidden="true">✳</span>
-      </div>
-      <div class="member-card-body"><p class="member-role">GAME DEVELOPER</p><h3>DEMO 03</h3><p class="member-bio">ゲームの仕組みを考えて、コードで動かしながら遊びを作るのが好き。</p><ul class="member-facts" aria-label="好きなこと"><li>LIKES / ゲーム</li><li>INTO / プログラミング</li></ul><blockquote class="member-quote"><span>SAMPLE MESSAGE</span><p>遊びながら、いい仕組みを見つけよう！</p></blockquote></div>
-    </article>
-    <article class="member-card member-card--blue" data-reveal>
-      <div class="member-portrait" role="img" aria-label="サンプルメンバー04のブロックイラスト">
-        <span class="member-portrait-tag" aria-hidden="true">DEMO / 004</span><span class="member-avatar-mark" aria-hidden="true">04</span><span class="member-portrait-spark" aria-hidden="true">✳</span>
-      </div>
-      <div class="member-card-body"><p class="member-role">VISUAL DESIGNER</p><h3>DEMO 04</h3><p class="member-bio">色や形の組み合わせを試し、見る人が楽しくなる画面をデザインする。</p><ul class="member-facts" aria-label="好きなこと"><li>LIKES / 色・イラスト</li><li>INTO / デザイン</li></ul><blockquote class="member-quote"><span>SAMPLE MESSAGE</span><p>見た目から、ワクワクをつくろう！</p></blockquote></div>
-    </article>
-    <article class="member-card member-card--lilac" data-reveal>
-      <div class="member-portrait" role="img" aria-label="サンプルメンバー05のブロックイラスト">
-        <span class="member-portrait-tag" aria-hidden="true">DEMO / 005</span><span class="member-avatar-mark" aria-hidden="true">05</span><span class="member-portrait-spark" aria-hidden="true">✳</span>
-      </div>
-      <div class="member-card-body"><p class="member-role">EXPERIMENT MAKER</p><h3>DEMO 05</h3><p class="member-bio">身近な疑問を実験して、発見や工夫をみんなにシェアするのが好き。</p><ul class="member-facts" aria-label="好きなこと"><li>LIKES / 実験</li><li>INTO / 発見</li></ul><blockquote class="member-quote"><span>SAMPLE MESSAGE</span><p>小さく試して、新しい発見を楽しもう！</p></blockquote></div>
-    </article>
   </div>
   <p class="member-carousel-hint">スワイプ、横スクロール、または矢印でメンバーを見られます。</p>
 </section>
@@ -200,6 +170,7 @@
   </div>
   <small>© 2026 KUROLABTEAM. 内容は予告なく更新される場合があります。</small>
 </footer>
+<script src="./team-members.js"></script>
 <script>
 const menu=document.querySelector(".menu");
 menu.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{menu.open=false}));
@@ -236,6 +207,37 @@ addEventListener("scroll",scheduleClosingBuild,{passive:true});
 addEventListener("resize",scheduleClosingBuild);
 scheduleClosingBuild();
 const memberCarousel=document.getElementById("member-carousel");
+const memberElement=(tag,className,text)=>{
+const element=document.createElement(tag);
+if(className)element.className=className;
+if(text!==undefined)element.textContent=text;
+return element;
+};
+const memberCardsData=window.teamMembers;
+memberCarousel.replaceChildren(...memberCardsData.map(member=>{
+const card=memberElement("article",`member-card member-card--${member.theme}`);
+card.dataset.reveal="";
+const portrait=memberElement("div","member-portrait");
+portrait.setAttribute("role","img");
+portrait.setAttribute("aria-label",member.portraitDescription);
+const portraitTag=memberElement("span","member-portrait-tag",member.portraitTag);
+portraitTag.setAttribute("aria-hidden","true");
+const avatar=memberElement("span","member-avatar-mark",member.avatar);
+avatar.setAttribute("aria-hidden","true");
+const spark=memberElement("span","member-portrait-spark","✳");
+spark.setAttribute("aria-hidden","true");
+portrait.append(portraitTag,avatar,spark);
+const body=memberElement("div","member-card-body");
+body.append(memberElement("p","member-role",member.role),memberElement("h3","",member.name),memberElement("p","member-bio",member.bio));
+const facts=memberElement("ul","member-facts");
+facts.setAttribute("aria-label","好きなこと");
+facts.append(memberElement("li","",`LIKES / ${member.likes}`),memberElement("li","",`INTO / ${member.into}`));
+const quote=memberElement("blockquote","member-quote");
+quote.append(memberElement("span","",member.quoteLabel),memberElement("p","",member.message));
+body.append(facts,quote);
+card.append(portrait,body);
+return card;
+}));
 const memberPrevious=document.getElementById("member-previous");
 const memberNext=document.getElementById("member-next");
 const memberCarouselCount=document.querySelector(".member-carousel-count");

@@ -9,6 +9,7 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/
 ## ファイル構成
 
 - `index.html` — ブランドサイトのトップページ
+- `team-members.js` — メンバー紹介の情報
 - `team-rules.html` — チームルール
 - `join.html` — メンバー募集の案内
 - `privacy.html` — 個人情報の扱い
@@ -23,7 +24,7 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/
 ## 更新方法
 
 1. ロゴを変更する場合は `logo.svg` と `logo-mark.svg` を更新します。ファビコンとSNS共有画像もデザインをそろえます。
-2. `index.html` または各案内ページの該当箇所を編集します。
+2. メンバー紹介は `team-members.js`、それ以外のページ内容は `index.html` または各案内ページの該当箇所を編集します。
 3. 作品は公開許可のあるスクリーンショット・説明・リンクだけを掲載します。
 4. メンバーは公開用ニックネームを基本とし、本人の確認を得た情報だけを掲載します。
 5. お知らせには実際の日付と内容を記載します。
