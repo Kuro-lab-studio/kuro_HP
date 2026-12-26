@@ -6,9 +6,14 @@
   <meta name="theme-color" content="#ffffff">
   <title>ページが見つかりません | KuroLab</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script src="./page-transition.js" defer></script>
   <style>
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:#fff;color:#101014;font:16px/1.8 system-ui,sans-serif}
+    html{background:#fff}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:#fff;color:#101014;font:16px/1.8 system-ui,sans-serif;animation:page-enter .45s ease-out both}
+    @keyframes page-enter{from{opacity:0;transform:translateY(.6rem)}to{opacity:1;transform:translateY(0)}}
+    body.page-leaving{animation:page-leave .28s ease-in forwards}
+    @keyframes page-leave{to{opacity:0;transform:translateY(-.4rem)}}
     main{width:min(100%,42rem);padding:clamp(1.5rem,5vw,3rem);border:3px solid #101014;border-radius:1.5rem;box-shadow:8px 8px 0 #2f4bff}
     h1{font-size:clamp(2.5rem,10vw,5rem);line-height:1;margin:0 0 1rem}
     a{display:inline-block;margin-top:1.25rem;padding:.65rem 1.1rem;border:2px solid #101014;border-radius:999px;background:#ffd84a;color:#101014;font-weight:800;text-decoration:none}
@@ -19,7 +24,7 @@
     <h1>404</h1>
     <h2>ページが見つかりません</h2>
     <p>URLが間違っているか、ページが移動・削除された可能性があります。</p>
-    <a href="https://kuro-lab-studio.github.io/kuro_HP/">KuroLabトップへ戻る</a>
+    <a href="./index.html">KuroLabトップへ戻る</a>
   </main>
 </body>
 </html>
