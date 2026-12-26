@@ -10,10 +10,11 @@
   <style>
     *{box-sizing:border-box}
     html{background:#fff}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:#fff;color:#101014;font:16px/1.8 system-ui,sans-serif;animation:page-enter .45s ease-out both}
-    @keyframes page-enter{from{opacity:0;transform:translateY(.6rem)}to{opacity:1;transform:translateY(0)}}
-    body.page-leaving{animation:page-leave .28s ease-in forwards}
-    @keyframes page-leave{to{opacity:0;transform:translateY(-.4rem)}}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:#fff;color:#101014;font:16px/1.8 system-ui,sans-serif}
+    body::before{content:"";position:fixed;z-index:10000;inset:0;pointer-events:none;will-change:transform;border-bottom:6px solid #101014;background:linear-gradient(180deg,#ff4d6d 0 14.285%,#ff9838 14.285% 28.57%,#ffdd4e 28.57% 42.855%,#72d68a 42.855% 57.14%,#42c8df 57.14% 71.425%,#5878ff 71.425% 85.71%,#bd5ce2 85.71% 100%);transform:translate3d(0,0,0);animation:rainbow-enter .72s cubic-bezier(.65,0,.35,1) both}
+    @keyframes rainbow-enter{to{transform:translate3d(0,100%,0)}}
+    body.page-leaving::before{animation:rainbow-exit .5s cubic-bezier(.65,0,.35,1) both}
+    @keyframes rainbow-exit{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
     main{width:min(100%,42rem);padding:clamp(1.5rem,5vw,3rem);border:3px solid #101014;border-radius:1.5rem;box-shadow:8px 8px 0 #2f4bff}
     h1{font-size:clamp(2.5rem,10vw,5rem);line-height:1;margin:0 0 1rem}
     a{display:inline-block;margin-top:1.25rem;padding:.65rem 1.1rem;border:2px solid #101014;border-radius:999px;background:#ffd84a;color:#101014;font-weight:800;text-decoration:none}

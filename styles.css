@@ -1,10 +1,11 @@
 :root{color-scheme:light;--ink:#111114;--sub:#595963;--a:#ffd84a;--pink:#ff75b5;--mint:#8df0d0;--blue:#6077ff;--paper:#f7f6f2;--line:3px solid var(--ink);--section-space:clamp(3rem,5vw,5rem);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px);background:var(--paper)}
-body{overflow-x:hidden;background:var(--paper);color:var(--ink);font:400 16px/1.75 "Zen Kaku Gothic New",system-ui,sans-serif;animation:page-enter .45s ease-out both}
-@keyframes page-enter{from{opacity:0;transform:translateY(.6rem)}to{opacity:1;transform:translateY(0)}}
-body.page-leaving{animation:page-leave .28s ease-in forwards}
-@keyframes page-leave{to{opacity:0;transform:translateY(-.4rem)}}
+body{overflow-x:hidden;background:var(--paper);color:var(--ink);font:400 16px/1.75 "Zen Kaku Gothic New",system-ui,sans-serif}
+body::before{content:"";position:fixed;z-index:10000;inset:0;pointer-events:none;will-change:transform;border-bottom:6px solid var(--ink);background:linear-gradient(180deg,#ff4d6d 0 14.285%,#ff9838 14.285% 28.57%,#ffdd4e 28.57% 42.855%,#72d68a 42.855% 57.14%,#42c8df 57.14% 71.425%,#5878ff 71.425% 85.71%,#bd5ce2 85.71% 100%);transform:translate3d(0,0,0);animation:rainbow-enter .72s cubic-bezier(.65,0,.35,1) both}
+@keyframes rainbow-enter{to{transform:translate3d(0,100%,0)}}
+body.page-leaving::before{animation:rainbow-exit .5s cubic-bezier(.65,0,.35,1) both}
+@keyframes rainbow-exit{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
 .w{max-width:78rem;margin:auto;padding-inline:clamp(1.25rem,5vw,4rem)}
 header.site-header{position:relative;z-index:5;display:flex;min-height:5.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:1rem 0}
 h1,.band{font-family:Unbounded,"Zen Kaku Gothic New",sans-serif}

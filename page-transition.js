@@ -1,4 +1,4 @@
-const pageTransitionDuration = 280;
+const pageTransitionDuration = 500;
 
 document.addEventListener("click", event => {
   if (
