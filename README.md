@@ -19,7 +19,6 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/
 - `ogp.svg` — URL共有時のプレビュー画像
 - `robots.txt` — 検索クローラー向け設定
 - `sitemap.xml` — 検索エンジン向けサイトマップ
-- `404.html` — ページが見つからない場合の案内
 
 ## 更新方法
 
@@ -42,4 +41,4 @@ GitHubリポジトリの Settings → Pages で、公開元を `main` ブラン�
 
 ## ライセンス
 
-このリポジトリには、現時点でライセンスファイルを設定していません。利用・再配布条件を明確にする場合は、権利者の確認後に適切なライセンスを追加してください。
+このリポジトリのうち、KUROLABが権利を保有または管理するオリジナル素材には [KUROLAB Proprietary License (KPL-1.0)](LICENSE) が適用されます。第三者のライブラリ・素材・貢献物などは、それぞれの権利者および個別ライセンスが優先します。詳細は `LICENSE` を確認してください。
