@@ -50,7 +50,7 @@
     <div class="actions"><a class="button-link" href="#project">活動を見る <span aria-hidden="true">↘</span></a></div>
   </div>
   <div class="hero-art" aria-hidden="true">
-    <div class="art-orbit"><span class="art-star star-one">✳</span><span class="art-star star-two">✳</span><span class="art-tag tag-one">IDEA / 001</span><span class="art-tag tag-two">MAKE IT REAL</span><div class="art-core"><img src="./logo-mark.svg" alt="" width="120" height="120"></div></div>
+    <div class="art-orbit"><span class="art-star star-one"></span><span class="art-star star-two"></span><span class="art-tag tag-one">IDEA / 001</span><span class="art-tag tag-two">MAKE IT REAL</span><div class="art-core"><img src="./logo-mark.svg" alt="" width="120" height="120"></div></div>
     <span class="toy-brick brick-yellow"></span><span class="toy-brick brick-pink"></span><span class="toy-brick brick-blue"></span><span class="toy-brick brick-mint"></span>
   </div>
   <span class="hero-foot">BUILD • PLAY • EXPLORE • CREATE — 01 / 07</span>
@@ -127,7 +127,7 @@
     <h2>MEET OUR<br><span>MEMBERS!</span></h2>
     <p class="member-tagline">個性が集まる。<br>アイデアが広がる。</p>
     <p class="member-description">好奇心のかたちは、人それぞれ。KUROLABTEAMの仲間が好きなことや得意なことを持ち寄り、新しいアイデアをかたちにします。</p>
-    <span class="member-spark" aria-hidden="true">✳</span>
+    <span class="member-spark" aria-hidden="true"></span>
   </header>
   <div class="member-carousel-bar">
     <p class="member-carousel-count">01 — 05 / MEMBER CARDS</p>
@@ -222,7 +222,7 @@ const portraitTag=memberElement("span","member-portrait-tag",member.portraitTag)
 portraitTag.setAttribute("aria-hidden","true");
 const avatar=memberElement("span","member-avatar-mark",member.avatar);
 avatar.setAttribute("aria-hidden","true");
-const spark=memberElement("span","member-portrait-spark","✳");
+const spark=memberElement("span","member-portrait-spark");
 spark.setAttribute("aria-hidden","true");
 portrait.append(portraitTag,avatar,spark);
 const body=memberElement("div","member-card-body");
