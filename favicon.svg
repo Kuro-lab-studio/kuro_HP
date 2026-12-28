@@ -1,6 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>KUROLABTEAM panda icon</title>
   <rect width="64" height="64" rx="16" fill="#101014"/>
+  <defs>
+    <filter id="panda-white" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="1 0"/>
+        <feFuncG type="table" tableValues="1 0"/>
+        <feFuncB type="table" tableValues="1 0"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
   <path d="M5 35C6 13 37 3 53 18c14 15 4 34-16 39C17 61 3 48 5 35Z" fill="none" stroke="#ffd84a" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M17 43V24l-5-12 15 8c5-3 11-3 16 0l14-8-4 16v15c0 11-8 17-18 17S17 54 17 43Z" fill="#fff"/>
-  <path d="M25 37c0-4 2-6 4-6s4 2 4 6-2 5-4 5-4-1-4-5Zm11 0c0-4 2-6 4-6s4 2 4 6-2 5-4 5-4-1-4-5Z" fill="#101014"/>
+  <image href="./logo/kurolab_icon_toumei_800.png" x="8" y="8" width="48" height="48" preserveAspectRatio="xMidYMid meet" filter="url(#panda-white)"/>
 </svg>
