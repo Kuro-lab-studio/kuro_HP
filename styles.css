@@ -104,6 +104,7 @@ section[id]{scroll-margin-top:1.5rem}
 .hero-art:hover .toy-brick{scale:1.1}
 section h2{max-width:13ch;font-size:clamp(2.6rem,7vw,6rem);line-height:1.05;letter-spacing:-.065em;margin:0 0 1.25rem}
 .section-label{color:#5140c8;margin-bottom:1rem}
+#what-we-do{padding-top:clamp(2rem,3vw,3rem)}
 .intro{max-width:42rem;font-size:clamp(1.05rem,2vw,1.3rem);font-weight:700}
 .about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:2.5rem;align-items:start}
 .about-points{display:grid;gap:.75rem}
