@@ -219,6 +219,7 @@ const portrait=memberElement("div","member-portrait");
 portrait.setAttribute("role","img");
 portrait.setAttribute("aria-label",member.portraitDescription);
 if(member.image){
+portrait.classList.add("member-portrait--image");
 const portraitImage=memberElement("img","member-portrait-image");
 portraitImage.src=member.image;
 portraitImage.alt="";
