@@ -130,7 +130,7 @@
     <span class="member-spark" aria-hidden="true"></span>
   </header>
   <div class="member-carousel-bar">
-    <p class="member-carousel-count">01 — 05 / MEMBER CARDS</p>
+    <p class="member-carousel-count">02 / MEMBER CARDS</p>
     <div class="member-carousel-controls">
       <button class="member-carousel-button" id="member-previous" type="button" aria-label="前のメンバーへ" aria-controls="member-carousel" disabled>←</button>
       <button class="member-carousel-button" id="member-next" type="button" aria-label="次のメンバーへ" aria-controls="member-carousel">→</button>
@@ -218,6 +218,14 @@ card.dataset.reveal="";
 const portrait=memberElement("div","member-portrait");
 portrait.setAttribute("role","img");
 portrait.setAttribute("aria-label",member.portraitDescription);
+if(member.image){
+const portraitImage=memberElement("img","member-portrait-image");
+portraitImage.src=member.image;
+portraitImage.alt="";
+portraitImage.loading="lazy";
+portraitImage.decoding="async";
+portrait.append(portraitImage);
+}else{
 const portraitTag=memberElement("span","member-portrait-tag",member.portraitTag);
 portraitTag.setAttribute("aria-hidden","true");
 const avatar=memberElement("span","member-avatar-mark",member.avatar);
@@ -225,6 +233,7 @@ avatar.setAttribute("aria-hidden","true");
 const spark=memberElement("span","member-portrait-spark");
 spark.setAttribute("aria-hidden","true");
 portrait.append(portraitTag,avatar,spark);
+}
 const body=memberElement("div","member-card-body");
 body.append(memberElement("p","member-role",member.role),memberElement("h3","",member.name),memberElement("p","member-bio",member.bio));
 const facts=memberElement("ul","member-facts");
