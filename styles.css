@@ -250,6 +250,17 @@ footer nav.footer-group{display:block;margin:0}
 .footer-group a:hover{color:var(--a);text-decoration:underline 2px var(--a);text-underline-offset:.2em}
 footer.site-footer>small{display:block;margin-top:.25rem;color:#a7a6af}
 .page section{padding-top:2.5rem}
+
+/* Readability: strengthen body copy on content pages without changing the visual identity. */
+.page{font-size:1.05rem;line-height:1.9}
+.page p,.page li,.page summary{font-weight:500;color:#29292f}
+.page .section-label{font-size:.82rem;font-weight:900;color:#4033a8}
+.page .status{font-size:.88rem;font-weight:900;color:#111114}
+.page .sub{font-size:clamp(1.7rem,4vw,2rem);line-height:1.35}
+.page .pad h3{font-size:1.35rem}
+.page .join-next-step>p:not(.status){line-height:1.9}
+.page .faq summary{font-weight:900;color:#111114}
+
 html.motion-ready [data-reveal]{opacity:0;transform:translateY(1.5rem) scale(.96) rotate(-1deg);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
 html.motion-ready [data-reveal].is-visible{opacity:1;transform:none}
 .what-card:nth-child(2)[data-reveal],.journal-list li:nth-child(2)[data-reveal]{transition-delay:100ms}
