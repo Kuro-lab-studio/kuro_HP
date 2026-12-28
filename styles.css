@@ -392,3 +392,9 @@ html.motion-ready [data-reveal].is-visible{opacity:1;transform:none}
 .join-page .faq details{margin-bottom:.9rem;padding:1rem 1.25rem;border:var(--line);background:#fff;box-shadow:5px 5px 0 var(--ink)}
 .join-page .faq details[open]{background:var(--mint)}
 .join-page .faq details p{margin-top:.5rem}
+
+/* 日本語の折り返し */
+.jp-wrap{word-break:keep-all;overflow-wrap:anywhere}
+p.jp-wrap,li.jp-wrap{text-wrap:pretty}
+h1.jp-wrap,h2.jp-wrap,h3.jp-wrap,summary.jp-wrap{text-wrap:balance}
+.menu-panel a{white-space:nowrap}
