@@ -327,3 +327,17 @@ html.motion-ready [data-reveal].is-visible{opacity:1;transform:none}
   .member-intro h2{font-size:clamp(2.4rem,12vw,3rem)}
   .closing-build h3{font-size:clamp(1.8rem,9vw,2.2rem)}
 }
+
+
+/* ABOUT section: floating lab object */
+#about{position:relative;isolation:isolate}
+#about::before{content:"";position:absolute;z-index:-1;right:clamp(1rem,8vw,7rem);bottom:-1.5rem;width:clamp(7rem,13vw,10rem);aspect-ratio:1;border:1px dashed #11111455;border-radius:50%;transform:rotate(-24deg) scaleY(.62);pointer-events:none}
+#about::after{content:"";position:absolute;z-index:0;right:clamp(2rem,10vw,8rem);bottom:-.25rem;width:clamp(3.8rem,7vw,5.5rem);aspect-ratio:1;border:3px solid var(--ink);border-radius:1rem;background:linear-gradient(135deg,#fff8 0 18%,transparent 19%),linear-gradient(145deg,var(--a) 0 48%,var(--pink) 49% 100%);box-shadow:7px 8px 0 var(--ink),inset -9px -9px 0 #11111418;transform:rotate(22deg) skewY(-7deg);pointer-events:none}
+@media(max-width:760px){
+  #about::before{right:1.5rem;bottom:-1rem;width:6rem}
+  #about::after{right:2.5rem;bottom:.1rem;width:3.5rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  #about::after{animation:about-object-float 5s ease-in-out infinite}
+  @keyframes about-object-float{0%,100%{translate:0 0;rotate:22deg}50%{translate:0 -9px;rotate:27deg}}
+}
