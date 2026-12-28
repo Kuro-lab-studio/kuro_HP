@@ -1,7 +1,9 @@
-const pageTransitionDuration = 500;
+const pageTransitionDuration = 350;
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 document.addEventListener("click", event => {
   if (
+    reducedMotionQuery.matches ||
     event.defaultPrevented ||
     event.button !== 0 ||
     event.metaKey ||

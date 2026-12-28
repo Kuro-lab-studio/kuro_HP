@@ -4,7 +4,8 @@
 
 ## 公開サイト
 
-GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/
+公開URL: https://kurolabs.cc.cd/
+GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/（独自ドメインへ転送されます）
 
 ## ファイル構成
 
@@ -14,7 +15,7 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/
 - `join.html` — メンバー募集の案内
 - `privacy.html` — 個人情報の扱い
 - `styles.css` — サイト全体のスタイル
-- `logo.svg` — KuroLabの横組みロゴ
+- `logo.svg` — KUROLABTEAMの横組みロゴ
 - `logo-mark.svg` — 黒猫と軌道のシンボルロゴ
 - `favicon.svg` — ブラウザー用アイコン
 - `ogp.svg` — URL共有時のプレビュー画像

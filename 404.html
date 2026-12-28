@@ -3,18 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <base href="https://kuro-lab-studio.github.io/kuro_HP/">
   <meta name="theme-color" content="#ffffff">
-  <title>ページが見つかりません | KuroLab</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <script src="./page-transition.js" defer></script>
+  <title>ページが見つかりません | KUROLABTEAM</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/page-transition.js" defer></script>
   <style>
     *{box-sizing:border-box}
     html{background:#fff}
     body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:#fff;color:#101014;font:16px/1.8 system-ui,sans-serif}
     body::before{content:"";position:fixed;z-index:10000;inset:0;pointer-events:none;will-change:transform;border-bottom:6px solid #101014;background:linear-gradient(180deg,#ff4d6d 0 14.285%,#ff9838 14.285% 28.57%,#ffdd4e 28.57% 42.855%,#72d68a 42.855% 57.14%,#42c8df 57.14% 71.425%,#5878ff 71.425% 85.71%,#bd5ce2 85.71% 100%);transform:translate3d(0,0,0);animation:rainbow-enter .72s cubic-bezier(.65,0,.35,1) both}
     @keyframes rainbow-enter{to{transform:translate3d(0,100%,0)}}
-    body.page-leaving::before{animation:rainbow-exit .5s cubic-bezier(.65,0,.35,1) both}
+    body.page-leaving::before{animation:rainbow-exit .35s cubic-bezier(.65,0,.35,1) both}
     @keyframes rainbow-exit{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
     main{width:min(100%,42rem);padding:clamp(1.5rem,5vw,3rem);border:3px solid #101014;border-radius:1.5rem;box-shadow:8px 8px 0 #2f4bff}
     h1{font-size:clamp(2.5rem,10vw,5rem);line-height:1;margin:0 0 1rem}
@@ -26,7 +25,7 @@
     <h1>404</h1>
     <h2>ページが見つかりません</h2>
     <p>URLが間違っているか、ページが移動・削除された可能性があります。</p>
-    <a href="./index.html">KuroLabトップへ戻る</a>
+    <a href="/">KUROLABTEAMトップへ戻る</a>
   </main>
 </body>
 </html>
