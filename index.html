@@ -120,7 +120,7 @@
   <div class="section-heading"><div><p class="section-label">05 / JOURNAL</p><h2>Field Notes</h2></div><p>チームの日々の活動や、新しい発見を記録していきます。</p></div>
   <ul class="journal-list">
     <li data-reveal><time datetime="2026-12-25">2026.12.25</time><span>公式ページを公開しました。</span><b>NEWS</b></li>
-    <li data-reveal><time>日付未定</time><span>チーム「KuroLab」を結成しました。</span><b>TEAM</b></li>
+    <li data-reveal><span>日付未定</span><span>チーム「KuroLab」を結成しました。</span><b>TEAM</b></li>
   </ul>
 </section>
 <section id="member">
@@ -232,9 +232,12 @@ body.append(memberElement("p","member-role",member.role),memberElement("h3","",m
 const facts=memberElement("ul","member-facts");
 facts.setAttribute("aria-label","好きなこと");
 facts.append(memberElement("li","",`LIKES / ${member.likes}`),memberElement("li","",`INTO / ${member.into}`));
+body.append(facts);
+if(member.quoteLabel && member.message){
 const quote=memberElement("blockquote","member-quote");
 quote.append(memberElement("span","",member.quoteLabel),memberElement("p","",member.message));
-body.append(facts,quote);
+body.append(quote);
+}
 card.append(portrait,body);
 return card;
 }));
@@ -242,6 +245,8 @@ const memberPrevious=document.getElementById("member-previous");
 const memberNext=document.getElementById("member-next");
 const memberCarouselCount=document.querySelector(".member-carousel-count");
 const memberCards=[...memberCarousel.querySelectorAll(".member-card")];
+const memberCarouselHint=document.querySelector(".member-carousel-hint");
+if(memberCards.length<=1)memberCarouselHint.textContent="メンバー紹介は、公開できる情報が整い次第更新します。";
 let memberCloneCount=0,memberSlideStep=0,memberCarouselLoops=false,memberScrollTimer=0,memberResizeTimer=0;
 memberCarouselCount.textContent=`${String(memberCards.length).padStart(2,"0")} / MEMBER CARDS`;
 memberCarousel.setAttribute("aria-label",`${memberCards.length}人のメンバーカード。横にスライドして閲覧できます。`);
