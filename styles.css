@@ -7,7 +7,7 @@ body::before{content:"";position:fixed;z-index:10000;inset:0;pointer-events:none
 body.page-leaving::before{animation:rainbow-exit .35s cubic-bezier(.65,0,.35,1) both}
 @keyframes rainbow-exit{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
 .w{max-width:78rem;margin:auto;padding-inline:clamp(1.25rem,5vw,4rem)}
-header.site-header{position:relative;z-index:5;display:flex;min-height:5.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:1rem 0}
+header.site-header{position:relative;z-index:5;display:flex;min-height:5.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding-block:1rem}
 h1,.band{font-family:Unbounded,"Zen Kaku Gothic New",sans-serif}
 nav{display:flex;flex-wrap:wrap;gap:1.25rem}
 nav a{color:var(--ink);text-decoration:none;font-weight:900}
@@ -250,17 +250,6 @@ footer nav.footer-group{display:block;margin:0}
 .footer-group a:hover{color:var(--a);text-decoration:underline 2px var(--a);text-underline-offset:.2em}
 footer.site-footer>small{display:block;margin-top:.25rem;color:#a7a6af}
 .page section{padding-top:2.5rem}
-
-/* Readability: strengthen body copy on content pages without changing the visual identity. */
-.page{font-size:1.05rem;line-height:1.9}
-.page p,.page li,.page summary{font-weight:500;color:#29292f}
-.page .section-label{font-size:.82rem;font-weight:900;color:#4033a8}
-.page .status{font-size:.88rem;font-weight:900;color:#111114}
-.page .sub{font-size:clamp(1.7rem,4vw,2rem);line-height:1.35}
-.page .pad h3{font-size:1.35rem}
-.page .join-next-step>p:not(.status){line-height:1.9}
-.page .faq summary{font-weight:900;color:#111114}
-
 html.motion-ready [data-reveal]{opacity:0;transform:translateY(1.5rem) scale(.96) rotate(-1deg);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
 html.motion-ready [data-reveal].is-visible{opacity:1;transform:none}
 .what-card:nth-child(2)[data-reveal],.journal-list li:nth-child(2)[data-reveal]{transition-delay:100ms}
@@ -359,3 +348,47 @@ html.motion-ready [data-reveal].is-visible{opacity:1;transform:none}
 
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}body::before{display:none!important}.member-carousel{scroll-behavior:auto!important}[data-reveal]{opacity:1!important;transform:none!important;translate:none!important}}
+
+/* メンバー募集ページ */
+.join-page{padding-bottom:4rem}
+.join-page h2{max-width:none;margin-bottom:1rem;letter-spacing:-.02em;text-wrap:balance}
+.join-page h2.sub{font-size:clamp(1.35rem,4vw,1.8rem);line-height:1.4}
+.join-page .join-next-step h2{margin-top:.75rem;font-size:clamp(1.4rem,4.5vw,2.25rem);line-height:1.35}
+.join-page>p+p{margin-top:.75rem}
+.join-page .grid+p,.join-page section>p+.grid{margin-top:1.5rem}
+.join-page .join-next-step{margin-top:2.5rem}
+.join-page h3{line-height:1.45}
+.join-page .section-label{letter-spacing:.1em}
+
+/* フッター上部のリンク（黒背景で文字が見えなくなるのを防ぐ） */
+.footer-links .footer-link{color:#fff;font-size:.9rem}
+.footer-links .footer-link:hover{color:var(--a)}
+
+/* 募集ページ冒頭 */
+.join-hero{position:relative;margin-top:.5rem;padding:clamp(1.25rem,4vw,3.5rem);border:var(--line);background:var(--a);box-shadow:8px 8px 0 var(--ink)}
+.join-hero>p{max-width:38rem}
+.join-hero>p+p{margin-top:.75rem}
+.join-hero .section-label{color:var(--ink)}
+.join-hero .button-link{background:#fff}
+.join-page .join-hero h1{margin:1.5rem 0 1rem;font-size:clamp(2.2rem,8vw,4.75rem);text-shadow:.06em .06em 0 #fff}
+.join-hero .about{margin-bottom:1rem;line-height:1.5;text-wrap:balance}
+.join-bricks{display:flex;gap:.75rem;margin-top:1.75rem}
+.join-bricks .toy-brick{width:2.25rem;height:2.25rem;--brick-color:var(--pink)}
+.join-bricks .toy-brick:nth-child(2){--brick-color:var(--mint)}
+.join-bricks .toy-brick:nth-child(3){--brick-color:var(--blue)}
+.join-bricks .toy-brick:nth-child(4){--brick-color:#dcd7ff}
+.join-bricks .toy-brick:nth-child(5){--brick-color:#fff}
+.join-bricks .toy-brick:nth-child(6){--brick-color:var(--ink)}
+@media(min-width:900px){
+  .join-hero{padding-right:21rem}
+  .join-bricks{position:absolute;right:3rem;top:50%;translate:0 -50%;margin:0;display:grid;grid-template-columns:repeat(3,4.5rem);gap:1.1rem .5rem}
+  .join-bricks .toy-brick{width:4.5rem;height:4.5rem}
+  .join-bricks .toy-brick:nth-child(-n+2){visibility:visible}
+  .join-bricks .toy-brick:nth-child(1){grid-area:1/2}
+  .join-bricks .toy-brick:nth-child(2){grid-area:2/1}
+  .join-bricks .toy-brick:nth-child(3){grid-area:2/2}
+  .join-bricks .toy-brick:nth-child(4){grid-area:3/1}
+  .join-bricks .toy-brick:nth-child(5){grid-area:3/2}
+  .join-bricks .toy-brick:nth-child(6){grid-area:3/3}
+}
+.join-hero .about{word-break:auto-phrase}
