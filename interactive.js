@@ -469,6 +469,72 @@ setTimeout(function loop(){spawnStar();setTimeout(loop,rnd(9000,16000))},rnd(500
 let term,termOut,termIn,termHist=[],termPos=0;
 const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
 const sectionIds=["home","about","what-we-do","project","works","journal","contact"];
+const termVars={};
+function splitTermCommands(text){
+  const parts=[];let current="",quote="";
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(quote){current+=ch;if(ch===quote&&(i===0||text[i-1]!== "\\"))quote=""}
+    else if(ch==="'"||ch==="\""){quote=ch;current+=ch}
+    else if(ch===";"){parts.push(current.trim());current=""}
+    else current+=ch;
+  }
+  if(current.trim())parts.push(current.trim());
+  return parts;
+}
+function interpolateTermText(text){
+  return text.replace(/\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)/g,(match,name1,name2)=>{
+    const name=name1||name2;
+    return Object.prototype.hasOwnProperty.call(termVars,name)?String(termVars[name]):match;
+  });
+}
+function evaluateTermExpression(source){
+  source=interpolateTermText(source.trim());
+  let i=0;
+  const skip=()=>{while(/\s/.test(source[i]||""))i++};
+  const error=()=>{throw new Error("式を解釈できません: "+source)};
+  const number=()=>{const rest=source.slice(i);const m=rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)/);if(!m)error();i+=m[0].length;return Number(m[0])};
+  const string=()=>{const quote=source[i++];let value="";while(i<source.length&&source[i]!==quote){if(source[i]==="\\"&&i+1<source.length){i++;const escapes={n:"\n",r:"\r",t:"\t","\\":"\\","\"":"\"","'":"'"};value+=escapes[source[i]]??source[i]}else value+=source[i];i++}if(source[i++]!==quote)error();return value};
+  const identifier=()=>{const rest=source.slice(i);const m=rest.match(/^[A-Za-z_]\w*/);if(!m)error();i+=m[0].length;return m[0]};
+  function primary(){
+    skip();if(i>=source.length)error();
+    if(source[i]==="("){i++;const v=or();skip();if(source[i]!==")")error();i++;return v}
+    if(source[i]==="'"||source[i]==="\"")return string();
+    if(/\d|\./.test(source[i]))return number();
+    const name=identifier();
+    if(name==="true")return true;if(name==="false")return false;
+    if(!Object.prototype.hasOwnProperty.call(termVars,name))throw new Error("未定義の変数: "+name);
+    return termVars[name];
+  }
+  function unary(){
+    skip();
+    if(source[i]==="!"){i++;return !Boolean(unary())}
+    if(source[i]==="+"){i++;return +unary()}
+    if(source[i]==="-"){i++;return -unary()}
+    return primary();
+  }
+  function power(){const left=unary();skip();if(source[i]==="*"&&source[i+1]==="*"){i+=2;return Math.pow(left,power())}return left}
+  function multiply(){
+    let v=power();
+    while(true){skip();if(source[i]==="*"&&source[i+1]!== "*"){i++;v*=power()}else if(source[i]==="/"){i++;const r=power();v=r===0?NaN:v/r}else if(source[i]==="%"){i++;const r=power();v=r===0?NaN:v%r}else break}
+    return v;
+  }
+  function add(){
+    let v=multiply();
+    while(true){skip();if(source[i]==="+"){i++;v= v+multiply()}else if(source[i]==="-"){i++;v=v-multiply()}else break}
+    return v;
+  }
+  function compare(){
+    let v=add();
+    while(true){skip();let op="";if(source.slice(i,i+2)==="==="||source.slice(i,i+2)==="=="){op=source.slice(i,i+2);i+=2}else if(source.slice(i,i+2)==="!="||source.slice(i,i+2)==="<="||source.slice(i,i+2)===">="){op=source.slice(i,i+2);i+=2}else if(source[i]==="<"||source[i]===">"){op=source[i++]}else break;
+      const r=add();if(op==="=="||op==="===")v=v===r;else if(op==="!=")v=v!==r;else if(op==="<")v=v<r;else if(op===">")v=v>r;else if(op==="<=")v=v<=r;else if(op===">=")v=v>=r;
+    }
+    return v;
+  }
+  function and(){let v=compare();while(true){skip();if(source.slice(i,i+2)==="&&"){i+=2;v=Boolean(v)&&Boolean(compare())}else break}return v}
+  function or(){let v=and();while(true){skip();if(source.slice(i,i+2)==="||"){i+=2;v=Boolean(v)||Boolean(and())}else break}return v}
+  const result=or();skip();if(i!==source.length)error();return result;
+}
 function goToSection(id){
   const target=document.getElementById(id);
   if(!target)return false;
@@ -476,7 +542,44 @@ function goToSection(id){
   return true;
 }
 const TCMD={
-  help:()=>["使えるコマンド:","  about / project / works / news / member / process / join","  stars / date / whoami / secret / konami","  home / scroll <section> / random / count","  spawn [1-8] / restore / bricks [1-120] / rain","  theme / lab / spin / shake / sparkle","  fortune / echo <text> / ping / version / ls","  clear / exit","セクション: "+sectionIds.join(", ")],
+  help:arg=>{
+    const topic=(arg||"").trim().toLowerCase();
+    const topics={
+      calc:["calc - 計算をする","使い方: calc <式>","例: calc 10 + 5 * 2","例: calc (10 + 5) * 2","使える演算: + - * / % ** ( ) ! < <= > >= == != && ||","変数も式に使えます。例: let x = 10; calc x * 3"],
+      let:["let - 変数を作る","使い方: let <変数> = <式>","例: let x = 10","例: let name = \"KURO\"","変数名は英字か _ で始めます。後から set で値を変更できます。"],
+      set:["set - 変数の値を変更する","使い方: set <変数> = <式>","例: set x = x + 1","例: set name = \"LAB\""],
+      print:["print - 値や変数を表示する","使い方: print <値>","例: print $x","例: print ${x} 点"],
+      echo:["echo - 入力した文字を表示する","使い方: echo <文字>","例: echo こんにちは","例: echo xは$xです"],
+      vars:["vars - 作成した変数の一覧を表示する","使い方: vars"],
+      unset:["unset - 変数を削除する","使い方: unset <変数>","例: unset x"],
+      repeat:["repeat - コマンドを繰り返す","使い方: repeat <回数> <コマンド>","例: repeat 3 echo 研究しよう","例: repeat 5 calc 2 ** $i","繰り返しでは i に 1, 2, 3… が入ります。上限は100回です。"],
+      if:["if - 条件が真ならコマンドを実行する","使い方: if <式> then <コマンド>","例: if 2 > 1 then echo 正しい","例: let x = 5; if x >= 5 then sparkle"],
+      run:["run - セミコロン区切りで複数のコマンドを実行する","使い方: run <コマンド1>; <コマンド2>","例: run let x = 5; calc x * 2; print $x","複数の行をまとめてプログラムとして動かせます。"],
+      guide:["プログラミング入門 - かんたんな作り方","  1. let で変数を作る","     let x = 5","  2. calc で計算する","     calc x * 2 + 1","  3. print または echo で結果を表示する","     print $x","  4. repeat で繰り返す","     repeat 3 echo ひらめき","  5. if で条件分岐する","     if x >= 5 then echo 合格","  例: run let x = 2; repeat 5 calc x ** $i","  詳しく見る: help calc / help let / help repeat / help if"],
+      about:["about - チームの概要を表示する"],project:["project - 進行中のプロジェクトを表示する"],works:["works - 公開中の作品を表示する"],news:["news - 活動記録を表示する"],member:["member - メンバー一覧を表示する"],process:["process - 開発の流れを表示する"],join:["join - メンバー募集ページへ移動する"],stars:["stars - 集めた星の数を表示する"],date:["date - 現在の日時を表示する"],whoami:["whoami - 訪問者の名前を表示する"],secret:["secret - 隠しヒントを表示する"],konami:["konami - 隠しコマンドヒントを表示する"],home:["home - ページ上部へ移動する"],scroll:["scroll - 指定セクションへ移動する","使い方: scroll <セクション>","セクション: "+sectionIds.join(" / ")],random:["random - ランダムなセクションへ移動する"],count:["count - ブロック数と星の数を表示する"],spawn:["spawn - ブロックを追加する","使い方: spawn <1-8>"],restore:["restore - ブロックの状態を元に戻す"],bricks:["bricks - 大量のブロック演出を表示する"],rain:["rain - ブロックの雨を表示する"],theme:["theme - LABモードを切り替える"],lab:["lab - LABモードを切り替える"],spin:["spin - ロゴの周りを回転させる"],shake:["shake - 画面を短く揺らす"],sparkle:["sparkle - 色付きのパーティクルを表示する"],fortune:["fortune - ランダムな占いを表示する"],ping:["ping - 通信テスト風の結果を表示する"],ls:["ls - 主なコマンド一覧を表示する"],version:["version - ターミナルのバージョンを表示する"],sudo:["sudo - 権限に関するジョークを表示する"],crash:["crash - エラー演出を表示する"],clear:["clear - ターミナル画面を消去する"],exit:["exit - ターミナルを閉じる"]
+    };
+    if(topic&&topics[topic])return topics[topic];
+    if(topic)return ["コマンド「"+topic+"」の説明はありません。","使い方: help","詳しい例: help guide"];
+    return [
+      "KUROLAB TERMINAL v1.2 - コマンド一覧",
+      "  サイト案内: about / project / works / news / member / process / join",
+      "  移動: home / scroll <section> / random",
+      "  情報: stars / date / whoami / count / ls / version",
+      "  演出: spawn / restore / bricks / rain / theme / lab / spin / shake / sparkle / fortune",
+      "  プログラミング: let / set / calc / print / echo / vars / unset / repeat / if / run",
+      "  操作: help / clear / exit",
+      "",
+      "詳しい使い方:",
+      "  help calc - 計算",
+      "  help let - 変数",
+      "  help repeat - 繰り返し",
+      "  help if - 条件分岐",
+      "  help run - 複数コマンド",
+      "  help guide - プログラミング入門",
+      "",
+      "セクション: "+sectionIds.join(", ")
+    ];
+  },
   about:()=>["KUROLABTEAM — PLAY THE LAB.",txt($("#about .intro"))||"好奇心から、未来をつくる。"],
   project:()=>{const o=$$("#project .achievement-card h3").map(h=>"・"+txt(h)+"（"+txt(h.parentElement.querySelector(".status"))+"）");return ["IN PROGRESS",...(o.length?o:["準備中です"])]},
   works:()=>{const o=$$("#works .achievement-card h3").map(h=>"・"+txt(h)+"  "+txt(h.parentElement.querySelector(".status")));return ["SELECTED OUTPUT",...(o.length?o:["準備中です"])]},
@@ -504,9 +607,51 @@ const TCMD={
   shake:()=>{const main=$("main")||document.body;main.classList.add("ix-glitch");setTimeout(()=>main.classList.remove("ix-glitch"),700);return ["SHAKE!"]},
   sparkle:()=>{burst(innerWidth/2,innerHeight/2,24,1.8);return ["ひらめきを散らしました ★"]},
   fortune:()=>[["今日は小さな実験が大きな発見につながる。","迷ったら、まず試作品をつくろう。","休憩も研究のうち。深呼吸していこう。","そのアイデア、ブロックひとつ分だけ形にしてみよう。"][Math.floor(rnd(0,4))]],
-  echo:arg=>[arg||"（入力がありません）"],
+  echo:arg=>[interpolateTermText(arg)||"（入力がありません）"],
+  print:arg=>{const text=interpolateTermText(arg);try{return [text||"（入力がありません）"]}catch(err){return [String(err)]}},
+  calc:arg=>{
+    if(!arg)return ["使い方: calc <式>  （例: calc 10 + 5 * 2）"];
+    try{return [String(evaluateTermExpression(arg))]}catch(err){return [err.message]}
+  },
+  let:arg=>{
+    const match=arg.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
+    if(!match)return ["使い方: let <変数> = <式>  （例: let x = 10）"];
+    try{termVars[match[1]]=evaluateTermExpression(match[2]);return [match[1]+" = "+String(termVars[match[1]])]}catch(err){return [err.message]}
+  },
+  set:arg=>{
+    const match=arg.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
+    if(!match)return ["使い方: set <変数> = <値>"];
+    try{termVars[match[1]]=evaluateTermExpression(match[2]);return [match[1]+" = "+String(termVars[match[1]])]}catch(err){return [err.message]}
+  },
+  vars:()=>{const names=Object.keys(termVars);return names.length?names.map(name=>name+" = "+JSON.stringify(termVars[name])):["変数はまだありません。"]},
+  unset:arg=>{
+    const name=arg.trim();
+    if(!/^[A-Za-z_]\w*$/.test(name))return ["使い方: unset <変数>"];
+    if(!Object.prototype.hasOwnProperty.call(termVars,name))return ["未定義の変数: "+name];
+    delete termVars[name];return [name+" を削除しました。"];
+  },
+  repeat:arg=>{
+    const match=arg.match(/^(\d+)\s+(.+)$/);
+    if(!match)return ["使い方: repeat <回数> <コマンド>"];
+    const count=clamp(parseInt(match[1],10),0,100);
+    const command=match[2];
+    const output=[];
+    for(let n=0;n<count;n++){termVars["i"]=n+1;output.push(...termExecuteCommand(command))}
+    return output;
+  },
+  if:arg=>{
+    const match=arg.match(/^(.+?)\s+then\s+(.+)$/);
+    if(!match)return ["使い方: if <式> then <コマンド>  （例: if 2 > 1 then echo OK）"];
+    try{return evaluateTermExpression(match[1])?termExecuteCommand(match[2]):["条件は偽です。"]}catch(err){return [err.message]}
+  },
+  run:arg=>{
+    if(!arg)return ["使い方: run let x = 1; repeat 3 calc x"];
+    const output=[];
+    for(const command of splitTermCommands(arg))output.push(...termExecuteCommand(command));
+    return output;
+  },
   ping:()=>["PONG — "+Math.floor(rnd(8,42))+"ms (local)"],
-  version:()=>["KUROLAB TERMINAL v1.1"],
+  version:()=>["KUROLAB TERMINAL v1.2"],
   bricks:arg=>{
     if(!spawnBrick)return ["ERROR: hero.art is not defined"];
     const n=clamp(parseInt(arg,10)||24,1,120);
@@ -534,6 +679,16 @@ const TCMD={
   clear:()=>null,
   exit:()=>{closeTerm();return null}
 };
+function termExecuteCommand(raw){
+  const text=raw.trim();
+  if(!text)return [];
+  const name=text.toLowerCase().split(/\s+/)[0];
+  if(name==="clear"){termOut.textContent="";return []}
+  const f=Object.prototype.hasOwnProperty.call(TCMD,name)?TCMD[name]:null;
+  if(!f)return ["command not found: "+name+"  （help で一覧）"];
+  const result=f(text.slice(name.length).trim());
+  return result||[];
+}
 function termPrint(lines,cls){
   for(const l of lines){const d=document.createElement("div");d.textContent=l;if(cls)d.className=cls;termOut.append(d)}
   termOut.scrollTop=termOut.scrollHeight;
@@ -555,13 +710,13 @@ function openTerm(){
       const raw=termIn.value.trim();termIn.value="";if(!raw)return;
       termHist.push(raw);termPos=termHist.length;
       termPrint(["> "+raw],"ix-term-cmd");
-      const name=raw.toLowerCase().split(/\s+/)[0];
-      if(name==="clear"){termOut.textContent="";return}
-      const f=Object.prototype.hasOwnProperty.call(TCMD,name)?TCMD[name]:null;
-      if(!f)termPrint(["command not found: "+name+"  （help で一覧）"],"ix-term-err");
-      else{const r=f(raw.slice(name.length).trim());if(r)termPrint(r,name==="bricks"?"ix-term-err":"")}
+      for(const command of splitTermCommands(raw)){
+        const name=command.toLowerCase().split(/\s+/)[0];
+        const r=termExecuteCommand(command);
+        if(r.length)termPrint(r,name==="bricks"?"ix-term-err":"");
+      }
     });
-    termPrint(["KUROLAB TERMINAL v1.1","ひみつの端末へようこそ。help と打ってみて。"]);
+    termPrint(["KUROLAB TERMINAL v1.2","ひみつの端末へようこそ。help と打ってみて。"]);
   }
   term.classList.add("is-on");setTimeout(()=>termIn.focus(),30);
 }
