@@ -73,6 +73,15 @@ html.lab-mode .wordmark span{color:#ff8a3d}
 .ix-term-bar{display:flex;justify-content:space-between;align-items:center;padding:.45rem .8rem;background:var(--a);color:var(--ink);font-weight:800;border-bottom:3px solid var(--ink)}
 .ix-term-bar button{border:0;background:none;color:var(--ink);font:900 1.3rem/1 sans-serif;cursor:pointer;padding:0 .3rem}
 .ix-term-out{flex:1;overflow:auto;padding:.7rem .9rem;white-space:pre-wrap;word-break:break-word;-webkit-overflow-scrolling:touch}
+.ix-term.is-edit{height:min(36rem,88vh)}
+.ix-term-ed{display:none;border-top:2px solid #383840;padding:.6rem .9rem}
+.ix-term.is-edit .ix-term-ed{display:block}
+.ix-term.is-edit .ix-term-line{display:none}
+.ix-term-ed textarea{display:block;width:100%;min-height:8.5rem;max-height:40vh;resize:vertical;padding:.5rem .6rem;border:2px solid #383840;border-radius:0;background:#0b0b0e;color:#fff;font:inherit;font-size:16px;line-height:1.5;tab-size:2;white-space:pre;overflow:auto;outline:0}
+.ix-term-ed textarea:focus{border-color:var(--a)}
+.ix-term-edbar{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.55rem}
+.ix-term-edbar button{padding:.4rem .8rem;border:2px solid var(--ink);background:#2a2a32;color:#fff;font:800 .8rem "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.ix-term-edbar button[data-a=run]{background:var(--a);color:var(--ink)}
 .ix-term-cmd{color:#ffd84a}
 .ix-term-err{color:#ff75b5}
 .ix-term-line{display:flex;gap:.5rem;padding:.6rem .9rem;border-top:2px solid #383840}
