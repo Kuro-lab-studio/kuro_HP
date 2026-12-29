@@ -329,7 +329,7 @@ function rain(){
 }
 // footer hint (so people can find it)
 const fb=$(".site-footer small");
-if(fb){const h=document.createElement("span");h.className="ix-hint";h.textContent="ひみつ: ロゴを5回タップしてみて。";fb.after(h)}
+if(fb){const h=document.createElement("span");h.className="ix-hint";h.textContent="ひみつ: ロゴを5回タップ。キーボードなら ` か / を押してみて。";fb.after(h)}
 
 /* ---------- catch the idea stars ---------- */
 const GOAL=10;
@@ -366,6 +366,76 @@ function spawnStar(){
 }
 if(stars>0)showHud();
 setTimeout(function loop(){spawnStar();setTimeout(loop,rnd(9000,16000))},rnd(5000,8000));
+
+/* ---------- secret terminal ---------- */
+// open: press ` or /  |  type "kuro" anywhere  |  tap the "01 / 07" line under the hero 3 times
+let term,termOut,termIn,termHist=[],termPos=0;
+const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+const TCMD={
+  help:()=>["使えるコマンド:","  about    チームについて","  project  いま進めている研究・開発","  works    公開した成果","  news     活動記録","  member   メンバー","  process  研究・開発の流れ","  join     メンバー募集","  stars    集めた★の数","  bricks   ブロックを3つ追加","  lab      LAB MODE 切替","  rain     ブロックの雨","  date     いまの日時","  clear    画面を消す","  exit     閉じる","ひみつのコマンドも、どこかにあるかも。"],
+  about:()=>["KUROLABTEAM — PLAY THE LAB.",txt($("#about .intro"))||"好奇心から、未来をつくる。"],
+  project:()=>{const o=$$("#project .achievement-card h3").map(h=>"・"+txt(h)+"（"+txt(h.parentElement.querySelector(".status"))+"）");return ["IN PROGRESS",...(o.length?o:["準備中です"])]},
+  works:()=>{const o=$$("#works .achievement-card h3").map(h=>"・"+txt(h)+"  "+txt(h.parentElement.querySelector(".status")));return ["SELECTED OUTPUT",...(o.length?o:["準備中です"])]},
+  news:()=>["FIELD NOTES",...$$("#journal .journal-list li").map(li=>"・"+$$("span",li).map(txt).join(" ")+" ["+txt($("b",li))+"]")],
+  member:()=>{const m=window.teamMembers||[];return ["MEMBERS / "+m.length,...m.map(x=>"・"+x.name+" — "+x.role)]},
+  process:()=>["HOW WE WORK",...$$("#project .process-step").map(li=>"  "+$$("span,strong",li).map(txt).join("  ")+" … "+txt($("p",li)))],
+  join:()=>{setTimeout(()=>{location.href="./join.html"},700);return ["メンバー募集のページへ移動します…"]},
+  stars:()=>["★ "+stars+" / "+GOAL+(stars>=GOAL?"  ひらめきマスター！":"  画面を横切る星をクリックで集めよう")],
+  bricks:()=>{for(let i=0;i<3;i++)setTimeout(()=>addBtn&&addBtn.click(),i*250);return ["ブロックを追加したよ。ヒーローで遊んでみて。"]},
+  lab:()=>{const on=root.classList.toggle("lab-mode");return ["LAB MODE "+(on?"ON":"OFF")]},
+  rain:()=>{setTimeout(rain,200);return ["ブロックの雨を呼びます…"]},
+  date:()=>[new Date().toLocaleString("ja-JP")],
+  whoami:()=>["あなたは、好奇心のある訪問者。"],
+  ls:()=>["about  project  works  news  member  process  join"],
+  sudo:()=>["Permission denied. ……でも、その好奇心は大歓迎。"],
+  konami:()=>["↑ ↑ ↓ ↓ ← → ← → B A"],
+  secret:()=>["ロゴを5回タップ。ひらめきスターを10個。いろいろ試してみて。"],
+  hello:()=>["こんにちは！ KUROLABTEAMへようこそ。"],
+  clear:()=>null,
+  exit:()=>{closeTerm();return null}
+};
+function termPrint(lines,cls){
+  for(const l of lines){const d=document.createElement("div");d.textContent=l;if(cls)d.className=cls;termOut.append(d)}
+  termOut.scrollTop=termOut.scrollHeight;
+}
+function openTerm(){
+  if(!term){
+    term=document.createElement("div");term.className="ix-term";term.setAttribute("role","dialog");term.setAttribute("aria-label","ひみつのターミナル");
+    term.innerHTML='<div class="ix-term-bar"><span>kurolab@lab:~$</span><button type="button" aria-label="閉じる">×</button></div><div class="ix-term-out" aria-live="polite"></div><label class="ix-term-line"><span>&gt;</span><input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="コマンド"></label>';
+    document.body.append(term);
+    termOut=$(".ix-term-out",term);termIn=$("input",term);
+    $("button",term).addEventListener("click",closeTerm);
+    term.addEventListener("click",e=>{if(!e.target.closest("button"))termIn.focus()});
+    termIn.addEventListener("keydown",e=>{
+      e.stopPropagation();
+      if(e.key==="Escape"){closeTerm();return}
+      if(e.key==="ArrowUp"){if(termHist.length){termPos=Math.max(0,termPos-1);termIn.value=termHist[termPos]||""}e.preventDefault();return}
+      if(e.key==="ArrowDown"){termPos=Math.min(termHist.length,termPos+1);termIn.value=termHist[termPos]||"";e.preventDefault();return}
+      if(e.key!=="Enter")return;
+      const raw=termIn.value.trim();termIn.value="";if(!raw)return;
+      termHist.push(raw);termPos=termHist.length;
+      termPrint(["> "+raw],"ix-term-cmd");
+      const name=raw.toLowerCase().split(/\s+/)[0];
+      if(name==="clear"){termOut.textContent="";return}
+      const f=Object.prototype.hasOwnProperty.call(TCMD,name)?TCMD[name]:null;
+      if(!f)termPrint(["command not found: "+name+"  （help で一覧）"],"ix-term-err");
+      else{const r=f();if(r)termPrint(r)}
+    });
+    termPrint(["KUROLAB TERMINAL v1.0","ひみつの端末へようこそ。help と打ってみて。"]);
+  }
+  term.classList.add("is-on");setTimeout(()=>termIn.focus(),30);
+}
+function closeTerm(){if(term){term.classList.remove("is-on");termIn.blur()}}
+let typed="";
+addEventListener("keydown",e=>{
+  if(e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]"))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="`"||e.key==="/"){e.preventDefault();term&&term.classList.contains("is-on")?closeTerm():openTerm();return}
+  if(e.key==="Escape"){closeTerm();return}
+  if(e.key.length===1){typed=(typed+e.key.toLowerCase()).slice(-4);if(typed==="kuro"){typed="";openTerm()}}
+});
+const foot=$(".hero-foot");
+if(foot){let n=0,t=0;foot.addEventListener("click",()=>{n++;clearTimeout(t);t=setTimeout(()=>n=0,1500);if(n>=3){n=0;openTerm()}})}
 
 /* ---------- main loop ---------- */
 let last=performance.now(),running=true;

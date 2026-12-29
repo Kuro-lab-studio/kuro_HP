@@ -58,6 +58,18 @@
 html.lab-mode{--a:#7dff6b;--pink:#ff8a3d;--mint:#7ce3ff;--blue:#b56bff}
 html.lab-mode .wordmark span{color:#ff8a3d}
 
+/* secret terminal */
+.ix-term{position:fixed;z-index:97;left:50%;top:max(1rem,env(safe-area-inset-top,0px));width:min(42rem,calc(100vw - 1.5rem));height:min(26rem,70vh);display:flex;flex-direction:column;translate:-50% -2rem;opacity:0;pointer-events:none;border:3px solid var(--ink);background:#101014;color:#8df0d0;box-shadow:8px 8px 0 var(--pink);font:600 .85rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;transition:opacity .2s,translate .25s}
+.ix-term.is-on{opacity:1;translate:-50% 0;pointer-events:auto}
+.ix-term-bar{display:flex;justify-content:space-between;align-items:center;padding:.45rem .8rem;background:var(--a);color:var(--ink);font-weight:800;border-bottom:3px solid var(--ink)}
+.ix-term-bar button{border:0;background:none;color:var(--ink);font:900 1.3rem/1 sans-serif;cursor:pointer;padding:0 .3rem}
+.ix-term-out{flex:1;overflow:auto;padding:.7rem .9rem;white-space:pre-wrap;word-break:break-word;-webkit-overflow-scrolling:touch}
+.ix-term-cmd{color:#ffd84a}
+.ix-term-err{color:#ff75b5}
+.ix-term-line{display:flex;gap:.5rem;padding:.6rem .9rem;border-top:2px solid #383840}
+.ix-term-line span{color:#ffd84a}
+.ix-term-line input{flex:1;min-width:0;border:0;outline:0;background:none;color:#fff;font:inherit;font-size:16px}
+
 /* footer hint */
 .ix-hint{display:block;margin-top:.5rem;color:#9c9ca8;font-size:.7rem;letter-spacing:.04em}
 
