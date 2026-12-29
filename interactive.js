@@ -138,12 +138,14 @@ function drawParticles(dt){
 /* ---------- draggable, stackable bricks ---------- */
 const MAX_BRICKS=14,MAX_LIVE=120;
 let spawnBrick=null;
+const loose=[];let broken=false,layer=null,looseSize=64;
+const BREAK_AT=44,MAX_LOOSE=160;
 const bricks=[];
 let reset,addBtn,physicsOn=false;
 const mk=(el,spawned)=>measureB({el,spawned,x:0,y:0,vx:0,vy:0,spin:0,rot:0,base:parseFloat(getComputedStyle(el).rotate)||0,drag:false,touched:false,moved:false,L:0,T:0,W:0,H:0});
 function measureB(b){b.L=b.el.offsetLeft;b.T=b.el.offsetTop;b.W=b.el.offsetWidth;b.H=b.el.offsetHeight;return b}
 const apply=b=>{b.el.style.translate=`${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;b.el.style.rotate=`${(b.base+b.rot).toFixed(1)}deg`};
-const limits=b=>({minX:-b.L,maxX:art.clientWidth-b.L-b.W,minY:-b.T,maxY:art.clientHeight-b.T-b.H});
+const limits=b=>b.loose?{minX:0,maxX:innerWidth-b.W,minY:-2500,maxY:innerHeight-b.H}:({minX:-b.L,maxX:art.clientWidth-b.L-b.W,minY:-b.T,maxY:art.clientHeight-b.T-b.H});
 function played(){art.classList.add("is-played");reset.classList.add("is-on")}
 function bindBrick(b){
   let sx=0,sy=0,px=0,py=0,pt=0,id=null;
@@ -186,15 +188,17 @@ if(art){
   addBtn=document.createElement("button");addBtn.type="button";addBtn.className="ix-add";addBtn.textContent="＋ ブロックをふやす";
   hero.append(addBtn,reset);
   spawnBrick=quiet=>{
-    const el=document.createElement("span"),cols=["--a","--pink","--mint","--blue"],c=cols[Math.floor(rnd(0,4))];
+    const cols=["--a","--pink","--mint","--blue"],c=cols[Math.floor(rnd(0,4))];
+    if(broken){spawnLoose(c);return}
+    const el=document.createElement("span");
     el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
     el.style.left=rnd(8,75).toFixed(1)+"%";el.style.top="2%";el.style.rotate=rnd(-25,25).toFixed(0)+"deg";
     art.append(el);
     const b=mk(el,true);b.moved=true;b.vy=0;b.vx=rnd(-260,260);b.spin=rnd(-60,60);
     bricks.push(b);bindBrick(b);played();physicsOn=true;
-    // recycle the oldest spawned brick so the page never chokes
     if(bricks.length>MAX_LIVE){const i=bricks.findIndex(x=>x.spawned&&!x.drag);if(i>=0){bricks[i].el.remove();bricks.splice(i,1)}}
     if(!quiet){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,6)}
+    if(bricks.length>BREAK_AT)breakFrame();
   };
   addBtn.addEventListener("click",e=>{
     e.stopPropagation();
@@ -204,6 +208,7 @@ if(art){
   });
   reset.addEventListener("click",e=>{
     e.stopPropagation();
+    if(broken)restoreFrame();
     for(let i=bricks.length-1;i>=0;i--){if(bricks[i].spawned){bricks[i].el.remove();bricks.splice(i,1)}}
     bricks.forEach(b=>{
       b.vx=b.vy=b.spin=0;b.moved=false;
@@ -215,13 +220,84 @@ if(art){
     reset.classList.remove("is-on");addBtn.textContent="＋ ブロックをふやす";
     const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12);
   });
+  addEventListener("resize",()=>loose.forEach(b=>{const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=Math.min(b.y,l.maxY);apply(b)}));
   addEventListener("resize",()=>bricks.forEach(b=>{measureB(b);const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=clamp(b.y,l.minY,l.maxY);if(b.moved)apply(b)}));
 }
+function getLayer(){
+  if(!layer){layer=document.createElement("div");layer.className="ix-layer";layer.setAttribute("aria-hidden","true");document.body.append(layer)}
+  return layer;
+}
+function spawnLoose(c){
+  const el=document.createElement("span");el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
+  el.style.width=el.style.height=looseSize+"px";
+  getLayer().append(el);
+  const b={el,spawned:true,loose:true,x:rnd(0,Math.max(1,innerWidth-looseSize)),y:-looseSize-rnd(0,300),vx:rnd(-200,200),vy:rnd(0,200),spin:rnd(-120,120),rot:0,base:rnd(-25,25),drag:false,touched:true,moved:true,L:0,T:0,W:looseSize,H:looseSize};
+  el.style.rotate=b.base+"deg";apply(b);
+  loose.push(b);physicsOn=true;
+  if(loose.length>MAX_LOOSE){const o=loose.findIndex(x=>x.spawned&&!x.original);if(o>=0){loose[o].el.remove();loose.splice(o,1)}}
+}
+function breakFrame(){
+  if(broken)return;broken=true;
+  const rect=art.getBoundingClientRect();
+  looseSize=bricks[0]?bricks[0].W:64;
+  // shards of the frame
+  const cols=palette();
+  for(let i=0;i<14;i++){
+    const sh=document.createElement("span");sh.className="ix-shard";
+    const w=rnd(40,110);sh.style.width=w+"px";sh.style.height=w*rnd(.6,1.2)+"px";
+    sh.style.left=(rect.left+rnd(0,rect.width-w))+"px";sh.style.top=(rect.top+rnd(0,rect.height*.8))+"px";
+    sh.style.setProperty("--c",i%3?cols[2]:cols[1]);
+    sh.style.clipPath=`polygon(${rnd(0,30)}% ${rnd(0,30)}%,${rnd(70,100)}% ${rnd(0,40)}%,${rnd(40,100)}% ${rnd(70,100)}%,${rnd(0,40)}% ${rnd(60,100)}%)`;
+    document.body.append(sh);
+    const dx=rnd(-500,500),dy=rnd(-300,100);
+    sh.animate([
+      {transform:"translate(0,0) rotate(0)",opacity:1},
+      {transform:`translate(${dx*.6}px,${dy}px) rotate(${rnd(-200,200)}deg)`,opacity:1,offset:.35},
+      {transform:`translate(${dx}px,${innerHeight}px) rotate(${rnd(-540,540)}deg)`,opacity:1}
+    ],{duration:rnd(1100,1800),easing:"cubic-bezier(.3,.1,.7,1)",fill:"forwards"}).onfinish=()=>sh.remove();
+  }
+  art.classList.add("is-broken");
+  burst(rect.left+rect.width/2,rect.top+rect.height/2,60,3);
+  toast("パリーン！ 枠が壊れた！！");
+  // migrate every brick out of the frame into the page-wide layer
+  const L=getLayer();
+  for(const b of bricks.splice(0)){
+    const r=b.el.getBoundingClientRect();
+    const cs=getComputedStyle(b.el);
+    b.homeColor=cs.getPropertyValue("--brick-color");
+    b.loose=true;b.original=!b.spawned;
+    b.el.style.setProperty("--brick-color",b.homeColor);
+    b.W=b.el.offsetWidth;b.H=b.el.offsetHeight;
+    b.base=parseFloat(cs.rotate)||b.base;b.rot=0;
+    b.el.style.translate="";b.el.style.rotate="";
+    b.el.style.width=b.W+"px";b.el.style.height=b.H+"px";
+    b.L=0;b.T=0;b.x=r.left+r.width/2-b.W/2;b.y=r.top+r.height/2-b.H/2;
+    b.vx=rnd(-700,700);b.vy=rnd(-1100,-300);b.spin=rnd(-300,300);b.moved=true;b.drag=false;
+    b.el.classList.remove("is-dragging");
+    L.append(b.el);apply(b);loose.push(b);
+  }
+  physicsOn=true;
+}
+function restoreFrame(){
+  broken=false;
+  for(let i=loose.length-1;i>=0;i--){
+    const b=loose[i];
+    if(!b.original){b.el.remove();loose.splice(i,1);continue}
+  }
+  for(const b of loose.splice(0)){
+    b.loose=false;b.el.style.cssText="";b.el.style.setProperty("--brick-color",b.homeColor);
+    art.append(b.el);
+    b.x=b.y=b.rot=b.vx=b.vy=b.spin=0;b.moved=false;b.base=parseFloat(getComputedStyle(b.el).rotate)||0;
+    measureB(b);bricks.push(b);
+  }
+  art.classList.remove("is-broken");
+  if(layer)layer.replaceChildren();
+}
 let cFrame=0;
-function collide(){
-  if(bricks.length>120&&(++cFrame%3))return;
-  for(let i=0;i<bricks.length;i++)for(let j=i+1;j<bricks.length;j++){
-    const A=bricks[i],B=bricks[j];
+function collide(list){
+  if(list.length>120&&(++cFrame%3))return;
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+    const A=list[i],B=list[j];
     if(!A.moved&&!B.moved)continue;
     const aw=A.W,ah=A.H,bw=B.W,bh=B.H;
     const ax=A.L+A.x,ay=A.T+A.y,bx=B.L+B.x,by=B.T+B.y;
@@ -252,13 +328,19 @@ function collide(){
 }
 function stepBricks(dt){
   const s=dt/1000;let active=false;
-  for(const b of bricks){
+  stepList(bricks,s)&&(active=true);
+  stepList(loose,s)&&(active=true);
+  physicsOn=active;
+}
+function stepList(list,s){
+  let active=false;
+  for(const b of list){
     if(b.drag){active=true;continue}
     if(!b.moved)continue;
     b.vy+=2400*s;b.x+=b.vx*s;b.y+=b.vy*s;b.rot+=b.spin*s;
   }
-  collide();
-  for(const b of bricks){
+  collide(list);
+  for(const b of list){
     if(b.drag){continue}
     if(!b.moved)continue;
     const l=limits(b);
@@ -275,14 +357,14 @@ function stepBricks(dt){
     if(Math.abs(b.vx)<8)b.vx=0;
     if(Math.abs(b.spin)<4)b.spin=0;
     // keep going while anything is still in motion; a falling brick is always in motion
-    if(Math.abs(b.vx)>0||Math.abs(b.spin)>0||b.y<l.maxY-1&&!restsOnBrick(b)||Math.abs(b.vy)>12)active=true;
+    if(Math.abs(b.vx)>0||Math.abs(b.spin)>0||b.y<l.maxY-1&&!restsOnBrick(b,list)||Math.abs(b.vy)>12)active=true;
     apply(b);
   }
-  physicsOn=active;
+  return active;
 }
-function restsOnBrick(b){
+function restsOnBrick(b,list){
   const w=b.W,h=b.H,x=b.L+b.x,y=b.T+b.y;
-  return bricks.some(o=>o!==b&&Math.abs((o.T+o.y)-(y+h))<3&&Math.min(x+w,o.L+o.x+o.W)-Math.max(x,o.L+o.x)>4);
+  return list.some(o=>o!==b&&Math.abs((o.T+o.y)-(y+h))<3&&Math.min(x+w,o.L+o.x+o.W)-Math.max(x,o.L+o.x)>4);
 }
 
 /* ---------- 3D tilt on cards (mouse only) ---------- */
@@ -381,7 +463,7 @@ setTimeout(function loop(){spawnStar();setTimeout(loop,rnd(9000,16000))},rnd(500
 let term,termOut,termIn,termHist=[],termPos=0;
 const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
 const TCMD={
-  help:()=>["使えるコマンド:","  about    チームについて","  project  いま進めている研究・開発","  works    公開した成果","  news     活動記録","  member   メンバー","  process  研究・開発の流れ","  join     メンバー募集","  stars    集めた★の数","  bricks   ブロックを追加（bricks 30 のように個数も指定できる）","  lab      LAB MODE 切替","  rain     ブロックの雨","  date     いまの日時","  clear    画面を消す","  exit     閉じる","ひみつのコマンドも、どこかにあるかも。"],
+  help:()=>["使えるコマンド:","  about    チームについて","  project  いま進めている研究・開発","  works    公開した成果","  news     活動記録","  member   メンバー","  process  研究・開発の流れ","  join     メンバー募集","  stars    集めた★の数","  date     いまの日時","  clear    画面を消す","  exit     閉じる","……ここに載っていないコマンドも、ある。"],
   about:()=>["KUROLABTEAM — PLAY THE LAB.",txt($("#about .intro"))||"好奇心から、未来をつくる。"],
   project:()=>{const o=$$("#project .achievement-card h3").map(h=>"・"+txt(h)+"（"+txt(h.parentElement.querySelector(".status"))+"）");return ["IN PROGRESS",...(o.length?o:["準備中です"])]},
   works:()=>{const o=$$("#works .achievement-card h3").map(h=>"・"+txt(h)+"  "+txt(h.parentElement.querySelector(".status")));return ["SELECTED OUTPUT",...(o.length?o:["準備中です"])]},
@@ -391,15 +473,16 @@ const TCMD={
   join:()=>{setTimeout(()=>{location.href="./join.html"},700);return ["メンバー募集のページへ移動します…"]},
   stars:()=>["★ "+stars+" / "+GOAL+(stars>=GOAL?"  ひらめきマスター！":"  画面を横切る星をクリックで集めよう")],
   bricks:arg=>{
-    if(!spawnBrick)return ["ERROR: hero.art is not defined（ヒーローが見つからない）"];
-    const n=clamp(parseInt(arg,10)||6,1,60);
-    for(let i=0;i<n;i++)setTimeout(()=>spawnBrick(true),i*90);
+    if(!spawnBrick)return ["ERROR: hero.art is not defined"];
+    const n=clamp(parseInt(arg,10)||24,1,120);
+    if(!crashed){crashed=true;closeTerm();fakeCrash(n);return null}
+    flood(n);
     const total=bricks.length+n;
     const oops=[
-      ["Uncaught RangeError: Maximum brick stack size exceeded","    at Lab.bricks (hero:"+(100+Math.floor(rnd(0,800)))+")","    at Curiosity.run (idea.js:"+Math.floor(rnd(10,99))+")","…と見せかけて、まったく問題なし。もっと増やそう。"],
-      ["WARNING: brick overflow detected (count="+total+")","  heap usage: "+Math.min(99,Math.floor(40+total/5))+"% … たぶん平気","  hint: もう一度 bricks を打つと、さらに増える"],
-      ["FATAL?: too many bricks in the lab","  [########..] segfault imminent","  …冗談。ただの演出だよ。bricks "+(Math.floor(rnd(2,9))*10)+" で一気に落とせる"],
-      ["Error 418: I'm a teapot, not a brick factory","  retrying… retrying… ok, 作っちゃった","  現在 "+total+" 個（上限なし）"]
+      ["Uncaught RangeError: Maximum brick stack size exceeded","    at Lab.bricks (hero:"+(100+Math.floor(rnd(0,800)))+")","…と見せかけて、まったく問題なし。"],
+      ["WARNING: brick overflow detected (count="+total+")","  heap usage: "+Math.min(99,Math.floor(40+total/5))+"% … たぶん平気"],
+      ["FATAL?: too many bricks in the lab","  [########..] segfault imminent","  …冗談。ただの演出だよ。"],
+      ["Error 418: I'm a teapot, not a brick factory","  retrying… ok, 作っちゃった（上限なし）"]
     ];
     return oops[Math.floor(rnd(0,oops.length))];
   },
@@ -447,6 +530,25 @@ function openTerm(){
   term.classList.add("is-on");setTimeout(()=>termIn.focus(),30);
 }
 function closeTerm(){if(term){term.classList.remove("is-on");termIn.blur()}}
+let crashed=false;
+function flood(n){for(let i=0;i<n;i++)setTimeout(()=>spawnBrick(true),i*60)}
+function fakeCrash(n){
+  const main=$("main")||document.body;
+  main.classList.add("ix-glitch");
+  setTimeout(()=>{
+    const o=document.createElement("div");o.className="ix-crash";o.setAttribute("role","alert");
+    o.innerHTML='<div class="ix-crash-card"><p class="ix-crash-h">[kurolab] Internal server error: Too many bricks</p><p class="ix-crash-p">Plugin: kurolab:brick-factory<br>File: /src/hero/bricks.js:42:7</p><pre>40 |   for (let i = 0; i < n; i++) {\n41 |     lab.add(new Brick());\n42 |     lab.add(new Brick()); // ← oops, never stops\n   |     ^\n43 |   }\n\nRangeError: Maximum brick stack size exceeded\n    at Lab.add (bricks.js:42:7)\n    at Lab.run (lab.js:108:3)\n    at Curiosity.start (idea.js:7:1)</pre><p class="ix-crash-f">Click outside the error overlay or fix the code to dismiss.</p></div>';
+    document.body.append(o);
+    setTimeout(()=>{
+      o.classList.add("is-flicker");
+      setTimeout(()=>{
+        o.remove();main.classList.remove("ix-glitch");
+        toast("……なんてね。ビックリした？");
+        flood(n);setTimeout(rain,300);
+      },900);
+    },2600);
+  },650);
+}
 let typed="";
 addEventListener("keydown",e=>{
   if(e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]"))return;

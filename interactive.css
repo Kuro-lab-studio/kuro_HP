@@ -38,6 +38,14 @@
 .ix-hud{position:fixed;z-index:93;left:max(.9rem,env(safe-area-inset-left,0px));bottom:max(.9rem,env(safe-area-inset-bottom,0px));padding:.35rem .7rem;border:2px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);font:800 .7rem "Zen Kaku Gothic New",sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}
 .ix-hud.is-on{opacity:1}
 
+/* page-wide brick layer + broken frame */
+.ix-layer{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.ix-layer .toy-brick{position:absolute;left:0;top:0;margin:0;pointer-events:none;will-change:transform}
+.ix-shard{position:fixed;z-index:95;pointer-events:none;background:var(--c,var(--mint));border:0;filter:drop-shadow(2px 3px 0 var(--ink))}
+@keyframes ix-hit{0%{translate:0 0}20%{translate:-8px 5px}40%{translate:7px -6px}60%{translate:-5px -3px}80%{translate:4px 4px}100%{translate:0 0}}
+.hero-art.is-broken{animation:ix-hit .5s steps(3,end);rotate:1.5deg;box-shadow:6px 6px 0 var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23111114' stroke-width='3' stroke-linejoin='bevel'%3E%3Cpath d='M210 0l-22 70 38 52-30 60 44 70-26 70 20 76'/%3E%3Cpath d='M226 122l90-30 84-60M196 182l-100 20-96 50M240 252l70 40 90 20'/%3E%3C/g%3E%3C/svg%3E");background-size:100% 100%;background-repeat:no-repeat}
+.hero-art.is-broken::after{opacity:0}
+
 /* process track: scroll-driven fill */
 .ix-trackline{display:block;height:.9rem;margin:1.25rem 0 -.4rem;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
 .ix-trackline i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--a),var(--pink),var(--mint),var(--blue))}
@@ -70,6 +78,18 @@ html.lab-mode .wordmark span{color:#ff8a3d}
 .ix-term-line span{color:#ffd84a}
 .ix-term-line input{flex:1;min-width:0;border:0;outline:0;background:none;color:#fff;font:inherit;font-size:16px}
 
+/* fake crash prank */
+@keyframes ix-shake{0%,100%{transform:none;filter:none}10%{transform:translate(-6px,3px) skewX(2deg);filter:hue-rotate(40deg)}25%{transform:translate(7px,-4px);filter:invert(1)}40%{transform:translate(-4px,-6px) skewX(-3deg);filter:hue-rotate(200deg) saturate(3)}60%{transform:translate(5px,5px);filter:invert(1) hue-rotate(90deg)}80%{transform:translate(-3px,2px);filter:contrast(2)}}
+.ix-glitch{animation:ix-shake .65s steps(2,end) both}
+.ix-crash{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:1rem;background:#000000d9;font:500 .85rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.ix-crash.is-flicker{animation:ix-flick .9s steps(3,end) both}
+@keyframes ix-flick{0%{opacity:1}30%{opacity:0}45%{opacity:1}60%{opacity:0}80%{opacity:.6}100%{opacity:0}}
+.ix-crash-card{width:min(46rem,100%);max-height:92vh;overflow:auto;padding:1.2rem 1.4rem;border-radius:.5rem;background:#181818;color:#e8e8e8;box-shadow:0 0 0 2px #ff5555,0 20px 60px #0009}
+.ix-crash-h{margin:0 0 .6rem;color:#ff5555;font-weight:800;font-size:1rem}
+.ix-crash-p{margin:0 0 .8rem;color:#bbb}
+.ix-crash pre{margin:0 0 .8rem;padding:.8rem;border-radius:.4rem;background:#0f0f0f;color:#ddd;white-space:pre-wrap;font:inherit}
+.ix-crash-f{margin:0;color:#888;font-size:.75rem}
+
 /* footer hint */
 .ix-hint{display:block;margin-top:.5rem;color:#9c9ca8;font-size:.7rem;letter-spacing:.04em}
 
@@ -79,5 +99,5 @@ html.lab-mode .wordmark span{color:#ff8a3d}
   .ix-glow{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .ix-progress,.ix-glow,.ix-canvas,.ix-bit,.ix-reset,.ix-add,.ix-star,.ix-hud{display:none!important}
+  .ix-progress,.ix-glow,.ix-canvas,.ix-bit,.ix-reset,.ix-add,.ix-star,.ix-hud,.ix-crash{display:none!important}
 }
