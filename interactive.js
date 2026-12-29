@@ -135,93 +135,98 @@ function drawParticles(dt){
   }
 }
 
-/* ---------- draggable, stackable bricks ---------- */
-const MAX_BRICKS=14,MAX_LIVE=120;
-let spawnBrick=null;
-const loose=[];let broken=false,layer=null,looseSize=64;
-const BREAK_AT=44,MAX_LOOSE=160;
-const bricks=[];
-let reset,addBtn,physicsOn=false;
-const mk=(el,spawned)=>measureB({el,spawned,x:0,y:0,vx:0,vy:0,spin:0,rot:0,base:parseFloat(getComputedStyle(el).rotate)||0,drag:false,touched:false,moved:false,L:0,T:0,W:0,H:0});
-function measureB(b){b.L=b.el.offsetLeft;b.T=b.el.offsetTop;b.W=b.el.offsetWidth;b.H=b.el.offsetHeight;return b}
-const apply=b=>{b.el.style.translate=`${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;b.el.style.rotate=`${(b.base+b.rot).toFixed(1)}deg`};
-const limits=b=>b.loose?{minX:0,maxX:innerWidth-b.W,minY:-2500,maxY:innerHeight-b.H}:({minX:-b.L,maxX:art.clientWidth-b.L-b.W,minY:-b.T,maxY:art.clientHeight-b.T-b.H});
+/* ---------- bricks: real physics (Matter.js, self-hosted ./matter.min.js) ---------- */
+const MAX_FRAME=120,BREAK_AT=44,MAX_LOOSE=160,MAX_BRICKS=14;
+let spawnBrick=null,reset,addBtn,physicsOn=false,broken=false,layer=null,looseSize=64;
+let M=null,engine=null,walls=[],matterPromise=null;
+const all=[];                       // every brick object, frame or page-wide
+const deg=r=>r*180/Math.PI,rad=d=>d*Math.PI/180;
+function loadMatter(){
+  if(M)return Promise.resolve(M);
+  if(!matterPromise)matterPromise=new Promise((res,rej)=>{
+    const sc=document.createElement("script");sc.src="./matter.min.js";
+    sc.onload=()=>{M=window.Matter;initEngine();res(M)};sc.onerror=()=>rej(new Error("matter"));
+    document.head.append(sc);
+  });
+  return matterPromise;
+}
+const measure=b=>{b.L=b.el.offsetLeft;b.T=b.el.offsetTop;b.W=b.el.offsetWidth;b.H=b.el.offsetHeight;return b};
+const mk=(el,spawned)=>measure({el,spawned,original:!spawned,body:null,cons:null,drag:false,touched:false,L:0,T:0,W:0,H:0,base:parseFloat(getComputedStyle(el).rotate)||0,px:NaN,py:NaN,pa:NaN,home:null});
+function worldSize(){return broken?{w:innerWidth,h:innerHeight}:{w:art.clientWidth,h:art.clientHeight}}
+function buildWalls(){
+  if(!engine)return;
+  M.Composite.remove(engine.world,walls);
+  const {w,h}=worldSize(),T=400,H=8000,o={isStatic:true,friction:.7,restitution:.2};
+  walls=[M.Bodies.rectangle(w/2,h+T/2,w+2*T,T,o),M.Bodies.rectangle(-T/2,h-H/2,T,H,o),M.Bodies.rectangle(w+T/2,h-H/2,T,H,o)];
+  M.Composite.add(engine.world,walls);
+}
+function makeBody(b,cx,cy,angle){
+  b.body=M.Bodies.rectangle(cx,cy,b.W-4,b.H-4,{restitution:.32,friction:.55,frictionStatic:.9,frictionAir:.012,density:.002,sleepThreshold:90,chamfer:{radius:6}});
+  M.Body.setAngle(b.body,angle);
+  M.Composite.add(engine.world,b.body);
+  return b.body;
+}
+function homePos(b){return {x:b.L+b.W/2,y:b.T+b.H/2}}
+function initEngine(){
+  engine=M.Engine.create({enableSleeping:true});engine.gravity.y=1.15;
+  buildWalls();
+  for(const b of all){const c=homePos(b);makeBody(b,c.x,c.y,rad(b.base));b.home=c}
+}
+function render(){
+  for(const b of all){
+    const bd=b.body;if(!bd)continue;
+    const x=bd.position.x,y=bd.position.y,a=bd.angle;
+    if(x===b.px&&y===b.py&&a===b.pa)continue;
+    b.px=x;b.py=y;b.pa=a;
+    b.el.style.translate=`${(x-b.W/2-b.L).toFixed(1)}px ${(y-b.H/2-b.T).toFixed(1)}px`;
+    b.el.style.rotate=`${deg(a).toFixed(1)}deg`;
+  }
+}
+function stepBricks(dt){
+  if(!engine){physicsOn=false;return}
+  M.Engine.update(engine,Math.min(dt,33));
+  render();
+  physicsOn=all.some(b=>b.drag||(b.body&&!b.body.isSleeping));
+}
+const wake=()=>{physicsOn=true;if(engine)for(const b of all)if(b.body)M.Sleeping.set(b.body,false)};
+function toWorld(e){
+  if(broken)return {x:e.clientX,y:e.clientY};
+  const r=art.getBoundingClientRect();return {x:e.clientX-r.left-art.clientLeft,y:e.clientY-r.top-art.clientTop};
+}
 function played(){art.classList.add("is-played");reset.classList.add("is-on")}
 function bindBrick(b){
-  let sx=0,sy=0,px=0,py=0,pt=0,id=null;
+  let id=null;
   b.el.addEventListener("pointerdown",e=>{
-    e.preventDefault();
-    id=e.pointerId;b.el.setPointerCapture(id);
-    b.drag=true;b.vx=b.vy=b.spin=0;b.el.classList.add("is-dragging");
-    sx=e.clientX-b.x;sy=e.clientY-b.y;px=e.clientX;py=e.clientY;pt=performance.now();
-    physicsOn=true;
+    if(!M||!b.body){loadMatter();return}
+    e.preventDefault();id=e.pointerId;b.el.setPointerCapture(id);
+    const p=toWorld(e),bd=b.body;
+    M.Sleeping.set(bd,false);
+    b.cons=M.Constraint.create({pointA:p,bodyB:bd,pointB:{x:p.x-bd.position.x,y:p.y-bd.position.y},stiffness:.22,damping:.1,length:0,render:{visible:false}});
+    M.Composite.add(engine.world,b.cons);
+    b.drag=true;b.el.classList.add("is-dragging");physicsOn=true;
   });
-  b.el.addEventListener("pointermove",e=>{
-    if(!b.drag||e.pointerId!==id)return;
-    const l=limits(b),now=performance.now(),dt=Math.max(8,now-pt);
-    b.x=clamp(e.clientX-sx,l.minX,l.maxX);b.y=clamp(e.clientY-sy,l.minY,l.maxY);
-    b.vx=b.vx*.5+((e.clientX-px)/dt*1000)*.5;b.vy=b.vy*.5+((e.clientY-py)/dt*1000)*.5;
-    px=e.clientX;py=e.clientY;pt=now;
-    b.moved=true;apply(b);
-  });
+  b.el.addEventListener("pointermove",e=>{if(b.drag&&e.pointerId===id)b.cons.pointA=toWorld(e)});
   const end=e=>{
     if(!b.drag||e.pointerId!==id)return;
     b.drag=false;b.el.classList.remove("is-dragging");
-    if(performance.now()-pt>90)b.vx=b.vy=0;
-    b.vx=clamp(b.vx,-2200,2200);b.vy=clamp(b.vy,-2200,2200);b.spin=b.vx*.05;
-    if(b.moved){
+    if(b.cons){M.Composite.remove(engine.world,b.cons);b.cons=null}
+    physicsOn=true;
+    if(!broken){
       played();
       if(!b.touched){
         b.touched=true;
-        if(!bricks.some(x=>x.spawned)&&bricks.every(x=>x.touched)){
+        if(!all.some(x=>x.spawned)&&all.every(x=>x.touched)){
           const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,36,1.8);toast("NICE PLAY! ブロックを全部さわったね");
         }
       }
     }
-    physicsOn=true;
   };
   b.el.addEventListener("pointerup",end);b.el.addEventListener("pointercancel",end);b.el.addEventListener("lostpointercapture",end);
 }
-if(art){
-  $$(".toy-brick",art).forEach(el=>{const b=mk(el,false);bricks.push(b);bindBrick(b)});
-  reset=document.createElement("button");reset.type="button";reset.className="ix-reset";reset.textContent="↺ ブロックをもどす";
-  addBtn=document.createElement("button");addBtn.type="button";addBtn.className="ix-add";addBtn.textContent="＋ ブロックをふやす";
-  hero.append(addBtn,reset);
-  spawnBrick=quiet=>{
-    const cols=["--a","--pink","--mint","--blue"],c=cols[Math.floor(rnd(0,4))];
-    if(broken){spawnLoose(c);return}
-    const el=document.createElement("span");
-    el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
-    el.style.left=rnd(8,75).toFixed(1)+"%";el.style.top="2%";el.style.rotate=rnd(-25,25).toFixed(0)+"deg";
-    art.append(el);
-    const b=mk(el,true);b.moved=true;b.vy=0;b.vx=rnd(-260,260);b.spin=rnd(-60,60);
-    bricks.push(b);bindBrick(b);played();physicsOn=true;
-    if(bricks.length>MAX_LIVE){const i=bricks.findIndex(x=>x.spawned&&!x.drag);if(i>=0){bricks[i].el.remove();bricks.splice(i,1)}}
-    if(!quiet){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,6)}
-    if(bricks.length>BREAK_AT)breakFrame();
-  };
-  addBtn.addEventListener("click",e=>{
-    e.stopPropagation();
-    if(bricks.length>=MAX_BRICKS){toast("もう置けないよ！ もどすで片づけよう");return}
-    spawnBrick();
-    addBtn.textContent=bricks.length>=MAX_BRICKS?"ブロックいっぱい！":"＋ ブロックをふやす";
-  });
-  reset.addEventListener("click",e=>{
-    e.stopPropagation();
-    if(broken)restoreFrame();
-    for(let i=bricks.length-1;i>=0;i--){if(bricks[i].spawned){bricks[i].el.remove();bricks.splice(i,1)}}
-    bricks.forEach(b=>{
-      b.vx=b.vy=b.spin=0;b.moved=false;
-      const from={translate:b.el.style.translate||"0px 0px",rotate:b.el.style.rotate||`${b.base}deg`};
-      b.x=b.y=b.rot=0;
-      b.el.animate([from,{translate:"0px 0px",rotate:`${b.base}deg`}],{duration:500,easing:"cubic-bezier(.3,1.4,.5,1)"});
-      b.el.style.translate="";b.el.style.rotate="";
-    });
-    reset.classList.remove("is-on");addBtn.textContent="＋ ブロックをふやす";
-    const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12);
-  });
-  addEventListener("resize",()=>loose.forEach(b=>{const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=Math.min(b.y,l.maxY);apply(b)}));
-  addEventListener("resize",()=>bricks.forEach(b=>{measureB(b);const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=clamp(b.y,l.minY,l.maxY);if(b.moved)apply(b)}));
+function removeBrick(b){
+  if(b.cons&&engine)M.Composite.remove(engine.world,b.cons);
+  if(b.body&&engine)M.Composite.remove(engine.world,b.body);
+  b.el.remove();const i=all.indexOf(b);if(i>=0)all.splice(i,1);
 }
 function getLayer(){
   if(!layer){layer=document.createElement("div");layer.className="ix-layer";layer.setAttribute("aria-hidden","true");document.body.append(layer)}
@@ -231,16 +236,17 @@ function spawnLoose(c){
   const el=document.createElement("span");el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
   el.style.width=el.style.height=looseSize+"px";
   getLayer().append(el);
-  const b={el,spawned:true,loose:true,x:rnd(0,Math.max(1,innerWidth-looseSize)),y:-looseSize-rnd(0,300),vx:rnd(-200,200),vy:rnd(0,200),spin:rnd(-120,120),rot:0,base:rnd(-25,25),drag:false,touched:true,moved:true,L:0,T:0,W:looseSize,H:looseSize};
-  el.style.rotate=b.base+"deg";apply(b);
-  loose.push(b);physicsOn=true;
-  if(loose.length>MAX_LOOSE){const o=loose.findIndex(x=>x.spawned&&!x.original);if(o>=0){loose[o].el.remove();loose.splice(o,1)}}
+  const b=mk(el,true);b.L=b.T=0;b.W=b.H=looseSize;b.base=0;
+  makeBody(b,rnd(looseSize,Math.max(looseSize+1,innerWidth-looseSize)),-looseSize-rnd(0,300),rnd(-.6,.6));
+  M.Body.setVelocity(b.body,{x:rnd(-4,4),y:rnd(0,3)});M.Body.setAngularVelocity(b.body,rnd(-.08,.08));
+  all.push(b);bindBrick(b);physicsOn=true;
+  const loose=all.filter(x=>x.spawned);
+  if(loose.length>MAX_LOOSE){const o=loose.find(x=>!x.drag);if(o)removeBrick(o)}
 }
 function breakFrame(){
-  if(broken)return;broken=true;
-  const rect=art.getBoundingClientRect();
-  looseSize=bricks[0]?bricks[0].W:64;
-  // shards of the frame
+  if(broken)return;
+  const rect=art.getBoundingClientRect(),ox=rect.left+art.clientLeft,oy=rect.top+art.clientTop;
+  looseSize=all[0]?all[0].W:64;
   const cols=palette();
   for(let i=0;i<14;i++){
     const sh=document.createElement("span");sh.className="ix-shard";
@@ -251,120 +257,99 @@ function breakFrame(){
     document.body.append(sh);
     const dx=rnd(-500,500),dy=rnd(-300,100);
     sh.animate([
-      {transform:"translate(0,0) rotate(0)",opacity:1},
-      {transform:`translate(${dx*.6}px,${dy}px) rotate(${rnd(-200,200)}deg)`,opacity:1,offset:.35},
-      {transform:`translate(${dx}px,${innerHeight}px) rotate(${rnd(-540,540)}deg)`,opacity:1}
+      {transform:"translate(0,0) rotate(0)"},
+      {transform:`translate(${dx*.6}px,${dy}px) rotate(${rnd(-200,200)}deg)`,offset:.35},
+      {transform:`translate(${dx}px,${innerHeight}px) rotate(${rnd(-540,540)}deg)`}
     ],{duration:rnd(1100,1800),easing:"cubic-bezier(.3,.1,.7,1)",fill:"forwards"}).onfinish=()=>sh.remove();
   }
   art.classList.add("is-broken");
   burst(rect.left+rect.width/2,rect.top+rect.height/2,60,3);
   toast("パリーン！ 枠が壊れた！！");
-  // migrate every brick out of the frame into the page-wide layer
+  broken=true;
   const L=getLayer();
-  for(const b of bricks.splice(0)){
-    const r=b.el.getBoundingClientRect();
+  for(const b of all){
     const cs=getComputedStyle(b.el);
     b.homeColor=cs.getPropertyValue("--brick-color");
-    b.loose=true;b.original=!b.spawned;
     b.el.style.setProperty("--brick-color",b.homeColor);
-    b.W=b.el.offsetWidth;b.H=b.el.offsetHeight;
-    b.base=parseFloat(cs.rotate)||b.base;b.rot=0;
-    b.el.style.translate="";b.el.style.rotate="";
     b.el.style.width=b.W+"px";b.el.style.height=b.H+"px";
-    b.L=0;b.T=0;b.x=r.left+r.width/2-b.W/2;b.y=r.top+r.height/2-b.H/2;
-    b.vx=rnd(-700,700);b.vy=rnd(-1100,-300);b.spin=rnd(-300,300);b.moved=true;b.drag=false;
-    b.el.classList.remove("is-dragging");
-    L.append(b.el);apply(b);loose.push(b);
+    b.el.style.translate="";b.el.style.rotate="";
+    b.L=b.T=0;
+    L.append(b.el);
+    M.Body.setPosition(b.body,{x:b.body.position.x+ox,y:b.body.position.y+oy});
+    M.Body.setVelocity(b.body,{x:rnd(-14,14),y:rnd(-22,-6)});
+    M.Body.setAngularVelocity(b.body,rnd(-.25,.25));
+    b.px=NaN;
   }
-  physicsOn=true;
+  buildWalls();wake();render();
 }
 function restoreFrame(){
   broken=false;
-  for(let i=loose.length-1;i>=0;i--){
-    const b=loose[i];
-    if(!b.original){b.el.remove();loose.splice(i,1);continue}
-  }
-  for(const b of loose.splice(0)){
-    b.loose=false;b.el.style.cssText="";b.el.style.setProperty("--brick-color",b.homeColor);
+  for(const b of all.filter(x=>x.spawned))removeBrick(b);
+  for(const b of all){
+    b.el.style.cssText="";b.el.style.setProperty("--brick-color",b.homeColor);
     art.append(b.el);
-    b.x=b.y=b.rot=b.vx=b.vy=b.spin=0;b.moved=false;b.base=parseFloat(getComputedStyle(b.el).rotate)||0;
-    measureB(b);bricks.push(b);
+    measure(b);b.px=NaN;
+    const c=homePos(b);b.home=c;
+    M.Body.setPosition(b.body,c);M.Body.setAngle(b.body,rad(b.base));
+    M.Body.setVelocity(b.body,{x:0,y:0});M.Body.setAngularVelocity(b.body,0);
   }
   art.classList.remove("is-broken");
   if(layer)layer.replaceChildren();
+  buildWalls();wake();render();
 }
-let cFrame=0;
-function collide(list){
-  if(list.length>120&&(++cFrame%3))return;
-  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
-    const A=list[i],B=list[j];
-    if(!A.moved&&!B.moved)continue;
-    const aw=A.W,ah=A.H,bw=B.W,bh=B.H;
-    const ax=A.L+A.x,ay=A.T+A.y,bx=B.L+B.x,by=B.T+B.y;
-    const ox=Math.min(ax+aw,bx+bw)-Math.max(ax,bx),oy=Math.min(ay+ah,by+bh)-Math.max(ay,by);
-    if(ox<=0||oy<=0)continue;
-    // a dragged brick is immovable, the other one gets pushed
-    const wa=A.drag?0:(B.drag?1:.5),wb=B.drag?0:(A.drag?1:.5);
-    if(ox<oy){
-      const dir=ax<bx?-1:1;
-      A.x+=dir*ox*wa;B.x-=dir*ox*wb;
-      if(!A.drag)A.vx=dir*Math.abs(A.vx)*.4;
-      if(!B.drag)B.vx=-dir*Math.abs(B.vx)*.4;
-    }else{
-      const dir=ay<by?-1:1; // A above B => dir -1
-      A.y+=dir*oy*wa;B.y-=dir*oy*wb;
-      if(dir<0){ // A on top of B
-        if(!A.drag&&A.vy>0)A.vy=Math.abs(A.vy)>200?-A.vy*.3:0;
-        if(!B.drag&&B.vy<0)B.vy=0;
-        if(!A.drag)A.vx*=.9;
-      }else{
-        if(!B.drag&&B.vy>0)B.vy=Math.abs(B.vy)>200?-B.vy*.3:0;
-        if(!A.drag&&A.vy<0)A.vy=0;
-        if(!B.drag)B.vx*=.9;
+if(art){
+  $$(".toy-brick",art).forEach(el=>{const b=mk(el,false);all.push(b);bindBrick(b)});
+  reset=document.createElement("button");reset.type="button";reset.className="ix-reset";reset.textContent="↺ ブロックをもどす";
+  addBtn=document.createElement("button");addBtn.type="button";addBtn.className="ix-add";addBtn.textContent="＋ ブロックをふやす";
+  hero.append(addBtn,reset);
+  // load the physics engine shortly after the page settles
+  const warm=()=>loadMatter().catch(()=>{});
+  if("requestIdleCallback" in window)addEventListener("load",()=>requestIdleCallback(warm,{timeout:3000}));else addEventListener("load",()=>setTimeout(warm,1500));
+  spawnBrick=quiet=>{
+    if(!M){loadMatter().then(()=>spawnBrick(quiet)).catch(()=>{});return}
+    const cols=["--a","--pink","--mint","--blue"],c=cols[Math.floor(rnd(0,4))];
+    if(broken){spawnLoose(c);return}
+    const el=document.createElement("span");
+    el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
+    el.style.left=rnd(8,75).toFixed(1)+"%";el.style.top="2%";el.style.rotate=rnd(-25,25).toFixed(0)+"deg";
+    art.append(el);
+    const b=mk(el,true);
+    const cx=b.L+b.W/2,cy=b.T+b.H/2;
+    makeBody(b,cx,cy,rad(b.base));b.home=null;
+    M.Body.setVelocity(b.body,{x:rnd(-4,4),y:0});M.Body.setAngularVelocity(b.body,rnd(-.06,.06));
+    all.push(b);bindBrick(b);played();physicsOn=true;
+    const sp=all.filter(x=>x.spawned);
+    if(sp.length>MAX_FRAME){const o=sp.find(x=>!x.drag);if(o)removeBrick(o)}
+    if(!quiet){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,6)}
+    if(all.length>BREAK_AT)breakFrame();
+  };
+  addBtn.addEventListener("click",e=>{
+    e.stopPropagation();
+    if(all.length>=MAX_BRICKS){toast("もう置けないよ！ もどすで片づけよう");return}
+    spawnBrick();
+    addBtn.textContent=all.length>=MAX_BRICKS?"ブロックいっぱい！":"＋ ブロックをふやす";
+  });
+  reset.addEventListener("click",e=>{
+    e.stopPropagation();
+    if(!M)return;
+    if(broken)restoreFrame();
+    else{
+      for(const b of all.filter(x=>x.spawned))removeBrick(b);
+      for(const b of all){
+        measure(b);const c=homePos(b);
+        M.Body.setPosition(b.body,c);M.Body.setAngle(b.body,rad(b.base));
+        M.Body.setVelocity(b.body,{x:0,y:0});M.Body.setAngularVelocity(b.body,0);
       }
+      wake();render();
     }
-    A.moved=B.moved=true;
-  }
-}
-function stepBricks(dt){
-  const s=dt/1000;let active=false;
-  stepList(bricks,s)&&(active=true);
-  stepList(loose,s)&&(active=true);
-  physicsOn=active;
-}
-function stepList(list,s){
-  let active=false;
-  for(const b of list){
-    if(b.drag){active=true;continue}
-    if(!b.moved)continue;
-    b.vy+=2400*s;b.x+=b.vx*s;b.y+=b.vy*s;b.rot+=b.spin*s;
-  }
-  collide(list);
-  for(const b of list){
-    if(b.drag){continue}
-    if(!b.moved)continue;
-    const l=limits(b);
-    if(b.x<l.minX){b.x=l.minX;b.vx=-b.vx*.55;b.spin*=-.6}
-    if(b.x>l.maxX){b.x=l.maxX;b.vx=-b.vx*.55;b.spin*=-.6}
-    if(b.y<l.minY){b.y=l.minY;b.vy=-b.vy*.55}
-    let onFloor=false;
-    if(b.y>=l.maxY){
-      b.y=l.maxY;onFloor=true;
-      if(Math.abs(b.vy)>160)b.vy=-b.vy*.5;else b.vy=0;
-    }
-    const fr=Math.pow(.02,s);
-    if(onFloor||Math.abs(b.vy)<30){b.vx*=fr;b.spin*=fr}
-    if(Math.abs(b.vx)<8)b.vx=0;
-    if(Math.abs(b.spin)<4)b.spin=0;
-    // keep going while anything is still in motion; a falling brick is always in motion
-    if(Math.abs(b.vx)>0||Math.abs(b.spin)>0||b.y<l.maxY-1&&!restsOnBrick(b,list)||Math.abs(b.vy)>12)active=true;
-    apply(b);
-  }
-  return active;
-}
-function restsOnBrick(b,list){
-  const w=b.W,h=b.H,x=b.L+b.x,y=b.T+b.y;
-  return list.some(o=>o!==b&&Math.abs((o.T+o.y)-(y+h))<3&&Math.min(x+w,o.L+o.x+o.W)-Math.max(x,o.L+o.x)>4);
+    reset.classList.remove("is-on");addBtn.textContent="＋ ブロックをふやす";
+    const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12);
+  });
+  addEventListener("resize",()=>{
+    if(!engine)return;
+    if(!broken)for(const b of all)measure(b);
+    buildWalls();wake();
+  });
 }
 
 /* ---------- 3D tilt on cards (mouse only) ---------- */
@@ -477,7 +462,7 @@ const TCMD={
     const n=clamp(parseInt(arg,10)||24,1,120);
     if(!crashed){crashed=true;closeTerm();fakeCrash(n);return null}
     flood(n);
-    const total=bricks.length+n;
+    const total=all.length+n;
     const oops=[
       ["Uncaught RangeError: Maximum brick stack size exceeded","    at Lab.bricks (hero:"+(100+Math.floor(rnd(0,800)))+")","…と見せかけて、まったく問題なし。"],
       ["WARNING: brick overflow detected (count="+total+")","  heap usage: "+Math.min(99,Math.floor(40+total/5))+"% … たぶん平気"],
@@ -486,6 +471,7 @@ const TCMD={
     ];
     return oops[Math.floor(rnd(0,oops.length))];
   },
+  crash:()=>{closeTerm();setTimeout(fakeBrowserCrash,350);return null},
   lab:()=>{const on=root.classList.toggle("lab-mode");return ["LAB MODE "+(on?"ON":"OFF")]},
   rain:()=>{setTimeout(rain,200);return ["ブロックの雨を呼びます…"]},
   date:()=>[new Date().toLocaleString("ja-JP")],
@@ -530,6 +516,46 @@ function openTerm(){
   term.classList.add("is-on");setTimeout(()=>termIn.focus(),30);
 }
 function closeTerm(){if(term){term.classList.remove("is-on");termIn.blur()}}
+let crashBusy=false;
+function fakeQR(size=25){
+  const c=document.createElement("canvas");c.width=c.height=size*4;c.className="ixbsod-qr";
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.fillStyle="#0078d7";
+  const on=(x,y)=>{g.fillRect(x*4,y*4,4,4)};
+  const finder=(ox,oy)=>{for(let i=0;i<7;i++)for(let j=0;j<7;j++){const edge=i===0||j===0||i===6||j===6,core=i>=2&&i<=4&&j>=2&&j<=4;if(edge||core)on(ox+i,oy+j)}};
+  finder(0,0);finder(size-7,0);finder(0,size-7);
+  let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const inF=(x<8&&y<8)||(x>=size-8&&y<8)||(x<8&&y>=size-8);
+    if(!inF&&r()>.52)on(x,y);
+  }
+  return c;
+}
+function fakeBrowserCrash(){
+  if(crashBusy)return;crashBusy=true;
+  const title=document.title,o=document.createElement("div");
+  o.className="ix-bsod";o.setAttribute("role","alert");
+  o.innerHTML='<div class="ixbsod-in"><div class="ixbsod-face">:(</div><p class="ixbsod-main">お使いのPCで問題が発生したため、再起動する必要があります。エラー情報を収集しています。自動的に再起動します。</p><p class="ixbsod-pct"><span>0</span>% 完了</p><div class="ixbsod-row"><div class="ixbsod-qrbox"></div><div class="ixbsod-info"><p>この問題について詳しくは、次の Web サイトをご覧ください: https://www.windows.com/stopcode</p><p>サポート担当者に連絡する場合は、次の情報を伝えてください:<br>停止コード: CRITICAL_PROCESS_DIED</p></div></div></div>';
+  $(".ixbsod-qrbox",o).append(fakeQR());
+  document.title="";
+  document.body.append(o);
+  const pct=$(".ixbsod-pct span",o);
+  let v=0;
+  const tick=()=>{
+    v=Math.min(100,v+Math.floor(rnd(1,9)));pct.textContent=v;
+    if(v<100)setTimeout(tick,rnd(120,520));
+    else setTimeout(()=>{
+      o.classList.add("is-black");
+      setTimeout(()=>{
+        o.remove();document.title=title;
+        const main=$("main")||document.body;
+        main.classList.add("ix-glitch");setTimeout(()=>main.classList.remove("ix-glitch"),650);
+        toast("問題が自動的に修復されました");
+        crashBusy=false;
+      },1800);
+    },700);
+  };
+  setTimeout(tick,900);
+}
 let crashed=false;
 function flood(n){for(let i=0;i<n;i++)setTimeout(()=>spawnBrick(true),i*60)}
 function fakeCrash(n){

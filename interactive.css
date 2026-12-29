@@ -40,7 +40,8 @@
 
 /* page-wide brick layer + broken frame */
 .ix-layer{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
-.ix-layer .toy-brick{position:absolute;left:0;top:0;margin:0;pointer-events:none;will-change:transform}
+.ix-layer .toy-brick{position:absolute;left:0;top:0;margin:0;pointer-events:auto;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
+.ix-layer .toy-brick.is-dragging{cursor:grabbing;scale:1.1;box-shadow:8px 10px 0 var(--ink)}
 .ix-shard{position:fixed;z-index:95;pointer-events:none;background:var(--c,var(--mint));border:0;filter:drop-shadow(2px 3px 0 var(--ink))}
 @keyframes ix-hit{0%{translate:0 0}20%{translate:-8px 5px}40%{translate:7px -6px}60%{translate:-5px -3px}80%{translate:4px 4px}100%{translate:0 0}}
 .hero-art.is-broken{animation:ix-hit .5s steps(3,end);rotate:1.5deg;box-shadow:6px 6px 0 var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23111114' stroke-width='3' stroke-linejoin='bevel'%3E%3Cpath d='M210 0l-22 70 38 52-30 60 44 70-26 70 20 76'/%3E%3Cpath d='M226 122l90-30 84-60M196 182l-100 20-96 50M240 252l70 40 90 20'/%3E%3C/g%3E%3C/svg%3E");background-size:100% 100%;background-repeat:no-repeat}
@@ -90,6 +91,19 @@ html.lab-mode .wordmark span{color:#ff8a3d}
 .ix-crash pre{margin:0 0 .8rem;padding:.8rem;border-radius:.4rem;background:#0f0f0f;color:#ddd;white-space:pre-wrap;font:inherit}
 .ix-crash-f{margin:0;color:#888;font-size:.75rem}
 
+/* fake blue screen (prank, auto-recovers) */
+.ix-bsod{position:fixed;inset:0;z-index:100;display:flex;align-items:center;padding:0 min(9vw,9rem);background:#0078d7;color:#fff;cursor:none;font-family:"Segoe UI","Yu Gothic UI","Meiryo UI","Hiragino Sans",system-ui,sans-serif}
+.ix-bsod.is-black{background:#000}
+.ix-bsod.is-black *{visibility:hidden}
+.ixbsod-in{max-width:56rem}
+.ixbsod-face{font-size:clamp(6rem,17vw,12rem);font-weight:300;line-height:1;margin-bottom:1.4rem}
+.ixbsod-main{margin:0 0 1.6rem;font-size:clamp(1.15rem,2.8vw,2.1rem);line-height:1.35;font-weight:300}
+.ixbsod-pct{margin:0 0 2rem;font-size:clamp(1rem,2.2vw,1.6rem);font-weight:300}
+.ixbsod-row{display:flex;gap:1.2rem;align-items:flex-start}
+.ixbsod-qr{display:block;width:clamp(5.5rem,11vw,8.5rem);height:auto;image-rendering:pixelated}
+.ixbsod-info p{margin:0 0 .8rem;font-size:clamp(.72rem,1.3vw,.95rem);line-height:1.5;font-weight:300}
+@media(max-width:600px){.ix-bsod{padding:0 1.4rem}.ixbsod-row{flex-direction:column}}
+
 /* footer hint */
 .ix-hint{display:block;margin-top:.5rem;color:#9c9ca8;font-size:.7rem;letter-spacing:.04em}
 
@@ -99,5 +113,5 @@ html.lab-mode .wordmark span{color:#ff8a3d}
   .ix-glow{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .ix-progress,.ix-glow,.ix-canvas,.ix-bit,.ix-reset,.ix-add,.ix-star,.ix-hud,.ix-crash{display:none!important}
+  .ix-progress,.ix-glow,.ix-canvas,.ix-bit,.ix-reset,.ix-add,.ix-star,.ix-hud,.ix-crash,.ix-bsod{display:none!important}
 }
