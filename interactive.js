@@ -466,7 +466,7 @@ setTimeout(function loop(){spawnStar();setTimeout(loop,rnd(9000,16000))},rnd(500
 
 /* ---------- secret terminal ---------- */
 // open: press ` or /  |  type "kuro" anywhere  |  tap the "01 / 07" line under the hero 3 times
-let term,termOut,termIn,termHist=[],termPos=0;
+let term,termOut,termIn,termEd,termHist=[],termPos=0;
 const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
 const sectionIds=["home","about","what-we-do","project","works","journal","contact"];
 const termVars={};
@@ -488,6 +488,12 @@ function interpolateTermText(text){
     return Object.prototype.hasOwnProperty.call(termVars,name)?String(termVars[name]):match;
   });
 }
+const TFN={
+  rand:(a,b)=>{if(b===undefined){b=a;a=1}a=Math.ceil(a);b=Math.floor(b);return Math.floor(Math.random()*(b-a+1))+a},
+  random:()=>Math.random(),round:Math.round,floor:Math.floor,ceil:Math.ceil,abs:Math.abs,sqrt:Math.sqrt,
+  min:Math.min,max:Math.max,pow:Math.pow,int:n=>parseInt(n,10),str:v=>String(v),
+  len:v=>String(v).length,upper:v=>String(v).toUpperCase(),lower:v=>String(v).toLowerCase()
+};
 function evaluateTermExpression(source){
   source=interpolateTermText(source.trim());
   let i=0;
@@ -503,6 +509,13 @@ function evaluateTermExpression(source){
     if(/\d|\./.test(source[i]))return number();
     const name=identifier();
     if(name==="true")return true;if(name==="false")return false;
+    if(source[i]==="("){
+      if(!Object.prototype.hasOwnProperty.call(TFN,name))throw new Error("未定義の関数: "+name);
+      i++;const args=[];skip();
+      if(source[i]===")")i++;
+      else{while(true){args.push(or());skip();if(source[i]===","){i++;continue}if(source[i]===")"){i++;break}error()}}
+      return TFN[name](...args);
+    }
     if(!Object.prototype.hasOwnProperty.call(termVars,name))throw new Error("未定義の変数: "+name);
     return termVars[name];
   }
@@ -554,6 +567,13 @@ const TCMD={
       unset:["unset - 変数を削除する","使い方: unset <変数>","例: unset x"],
       repeat:["repeat - コマンドを繰り返す","使い方: repeat <回数> <コマンド>","例: repeat 3 echo 研究しよう","例: repeat 5 calc 2 ** $i","繰り返しでは i に 1, 2, 3… が入ります。上限は100回です。"],
       if:["if - 条件が真ならコマンドを実行する","使い方: if <式> then <コマンド>","例: if 2 > 1 then echo 正しい","例: let x = 5; if x >= 5 then sparkle"],
+      edit:["edit - 複数行のプログラムを書くエディタを開く","Enter で改行すると、if / repeat / while / for / def のあとは自動で字下げして、end も入れてくれます。","実行は「▶ 実行」ボタンか Ctrl（⌘）+ Enter。","「サンプル」ボタンで例が入ります。","1行で if x >= 5 などと打って Enter を押しても、自動でエディタが開きます。"],
+      block:["ブロックの書き方（複数行）","  if x >= 5","    echo 合格","  else if x >= 3","    echo おしい","  else","    echo もう少し","  end","  repeat 3 times","    echo $i回目","  end","  while n < 5","    set n = n + 1","  end","  for k in 1..5","    echo $k","  end","  for name in \"A\", \"B\", \"C\"","    echo $name","  end","終わりには必ず end を書きます。# から始まる行はメモ（コメント）です。"],
+      while:["while - 条件が真の間、繰り返す","  while n < 5","    set n = n + 1","  end","終わらない場合は自動で止まります（最大1000回）。break で途中で抜けられます。"],
+      for:["for - 範囲やリストで繰り返す","  for k in 1..5","    echo $k","  end","  for c in \"赤\", \"青\"","    echo $c","  end"],
+      def:["def - 自分のコマンド（関数）を作る","  def hello name","    echo こんにちは、$nameさん","  end","  hello KURO","return 値 で結果を result に入れて戻れます。","式の中では rand(1,6) round() floor() abs() max() min() len() なども使えます。"],
+      else:["else - if の「そうでなければ」","  if x > 5","    echo 大きい","  else","    echo 小さい","  end"],
+      break:["break - 繰り返しの途中で抜ける","  repeat 10 times","    if i == 3","      break","    end","    echo $i","  end"],
       run:["run - セミコロン区切りで複数のコマンドを実行する","使い方: run <コマンド1>; <コマンド2>","例: run let x = 5; calc x * 2; print $x","複数の行をまとめてプログラムとして動かせます。"],
       guide:["プログラミング入門 - かんたんな作り方","  1. let で変数を作る","     let x = 5","  2. calc で計算する","     calc x * 2 + 1","  3. print または echo で結果を表示する","     print $x","  4. repeat で繰り返す","     repeat 3 echo ひらめき","  5. if で条件分岐する","     if x >= 5 then echo 合格","  例: run let x = 2; repeat 5 calc x ** $i","  詳しく見る: help calc / help let / help repeat / help if"],
       about:["about - チームの概要を表示する"],project:["project - 進行中のプロジェクトを表示する"],works:["works - 公開中の作品を表示する"],news:["news - 活動記録を表示する"],member:["member - メンバー一覧を表示する"],process:["process - 開発の流れを表示する"],join:["join - メンバー募集ページへ移動する"],stars:["stars - 集めた星の数を表示する"],date:["date - 現在の日時を表示する"],whoami:["whoami - 訪問者の名前を表示する"],secret:["secret - 隠しヒントを表示する"],konami:["konami - 隠しコマンドヒントを表示する"],home:["home - ページ上部へ移動する"],scroll:["scroll - 指定セクションへ移動する","使い方: scroll <セクション>","セクション: "+sectionIds.join(" / ")],random:["random - ランダムなセクションへ移動する"],count:["count - ブロック数と星の数を表示する"],spawn:["spawn - ブロックを追加する","使い方: spawn <1-8>"],restore:["restore - ブロックの状態を元に戻す"],bricks:["bricks - 大量のブロック演出を表示する"],rain:["rain - ブロックの雨を表示する"],theme:["theme - LABモードを切り替える"],lab:["lab - LABモードを切り替える"],spin:["spin - ロゴの周りを回転させる"],shake:["shake - 画面を短く揺らす"],sparkle:["sparkle - 色付きのパーティクルを表示する"],fortune:["fortune - ランダムな占いを表示する"],ping:["ping - 通信テスト風の結果を表示する"],ls:["ls - 主なコマンド一覧を表示する"],version:["version - ターミナルのバージョンを表示する"],sudo:["sudo - 権限に関するジョークを表示する"],crash:["crash - エラー演出を表示する"],clear:["clear - ターミナル画面を消去する"],exit:["exit - ターミナルを閉じる"]
@@ -566,7 +586,7 @@ const TCMD={
       "  移動: home / scroll <section> / random",
       "  情報: stars / date / whoami / count / ls / version",
       "  演出: spawn / restore / bricks / rain / theme / lab / spin / shake / sparkle / fortune",
-      "  プログラミング: let / set / calc / print / echo / vars / unset / repeat / if / run",
+      "  プログラミング: let / set / calc / print / echo / vars / unset / repeat / if / run / edit",
       "  操作: help / clear / exit",
       "",
       "詳しい使い方:",
@@ -576,6 +596,9 @@ const TCMD={
       "  help if - 条件分岐",
       "  help run - 複数コマンド",
       "  help guide - プログラミング入門",
+      "  help edit - 複数行エディタ（自動で字下げ）",
+      "  help block - if / repeat / while / for の書き方",
+      "  help def - 自分のコマンドを作る",
       "",
       "セクション: "+sectionIds.join(", ")
     ];
@@ -616,12 +639,12 @@ const TCMD={
   let:arg=>{
     const match=arg.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
     if(!match)return ["使い方: let <変数> = <式>  （例: let x = 10）"];
-    try{termVars[match[1]]=evaluateTermExpression(match[2]);return [match[1]+" = "+String(termVars[match[1]])]}catch(err){return [err.message]}
+    try{termVars[match[1]]=evaluateTermExpression(match[2]);return termQuiet?[]:[match[1]+" = "+String(termVars[match[1]])]}catch(err){return [err.message]}
   },
   set:arg=>{
     const match=arg.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
     if(!match)return ["使い方: set <変数> = <値>"];
-    try{termVars[match[1]]=evaluateTermExpression(match[2]);return [match[1]+" = "+String(termVars[match[1]])]}catch(err){return [err.message]}
+    try{termVars[match[1]]=evaluateTermExpression(match[2]);return termQuiet?[]:[match[1]+" = "+String(termVars[match[1]])]}catch(err){return [err.message]}
   },
   vars:()=>{const names=Object.keys(termVars);return names.length?names.map(name=>name+" = "+JSON.stringify(termVars[name])):["変数はまだありません。"]},
   unset:arg=>{
@@ -630,10 +653,14 @@ const TCMD={
     if(!Object.prototype.hasOwnProperty.call(termVars,name))return ["未定義の変数: "+name];
     delete termVars[name];return [name+" を削除しました。"];
   },
+  edit:()=>{setTimeout(()=>openEditor(""),0);return ["エディタを開きます。（Enter で改行・自動で字下げ、▶ 実行 か Ctrl/⌘+Enter で実行）"]},
   repeat:arg=>{
-    const match=arg.match(/^(\d+)\s+(.+)$/);
-    if(!match)return ["使い方: repeat <回数> <コマンド>"];
-    const count=clamp(parseInt(match[1],10),0,100);
+    const match=arg.match(/^(\S+)\s+(.+)$/);
+    if(!match)return ["使い方: repeat <回数> <コマンド>  （回数は数字か変数: repeat n echo こんにちは）"];
+    let count;
+    try{count=Math.floor(Number(evaluateTermExpression(match[1])))}catch(err){return [err.message]}
+    if(!Number.isFinite(count))return ["回数が数字ではありません: "+match[1]];
+    count=clamp(count,0,100);
     const command=match[2];
     const output=[];
     for(let n=0;n<count;n++){termVars["i"]=n+1;output.push(...termExecuteCommand(command))}
@@ -679,11 +706,201 @@ const TCMD={
   clear:()=>null,
   exit:()=>{closeTerm();return null}
 };
+/* ---------- terminal: multi-line programs ---------- */
+const termFuncs={};
+const TERM_MAX_STEPS=20000,TERM_MAX_OUT=400,TERM_MAX_LOOP=1000;
+let termSteps=0,termBudgetDepth=0,termCallDepth=0,termQuiet=0;
+function withBudget(fn){
+  if(termBudgetDepth===0)termSteps=0;
+  termBudgetDepth++;
+  try{return fn()}finally{termBudgetDepth--}
+}
+function blockKind(line){
+  const t=line.trim();let m;
+  if(t==="end")return {k:"end"};
+  if(t==="else")return {k:"else"};
+  if((m=t.match(/^else\s+if\s+(.+?)(?:\s+then)?$/)))return {k:"elif",e:m[1]};
+  if((m=t.match(/^if\s+(.+?)\s+then$/))||(!/\sthen\s/.test(t)&&(m=t.match(/^if\s+(.+)$/))))return {k:"if",e:m[1]};
+  if((m=t.match(/^repeat\s+(.+?)\s+times$/))||(m=t.match(/^repeat\s+(\S+)$/)))return {k:"repeat",e:m[1]};
+  if((m=t.match(/^while\s+(.+?)(?:\s+do)?$/)))return {k:"while",e:m[1]};
+  if((m=t.match(/^for\s+([A-Za-z_]\w*)\s+in\s+(.+)$/)))return {k:"for",name:m[1],e:m[2]};
+  if((m=t.match(/^def\s+([A-Za-z_]\w*)(?:\s+(.*))?$/)))return {k:"def",name:m[1],params:(m[2]||"").split(/[\s,]+/).filter(Boolean)};
+  return null;
+}
+const isOpener=line=>{const b=blockKind(line);return !!b&&b.k!=="end"&&b.k!=="else"&&b.k!=="elif"};
+function lineErr(n,msg){const e=new Error(n+"行目: "+msg);e.at=true;return e}
+function parseProgram(src){
+  const lines=src.split("\n").map((t,i)=>({t:t.replace(/^\s*(#|\/\/).*$/,"").trim(),n:i+1})).filter(l=>l.t);
+  let pos=0;
+  function block(stops){
+    const body=[];
+    while(pos<lines.length){
+      const {t,n}=lines[pos],bk=blockKind(t);
+      if(bk&&stops.includes(bk.k))return {body,end:bk};
+      pos++;
+      if(!bk){for(const c of splitTermCommands(t))body.push({t:"cmd",text:c,n});continue}
+      if(bk.k==="end"||bk.k==="else"||bk.k==="elif")throw lineErr(n,"「"+bk.k+"」に対応する if / repeat / while / for / def がありません");
+      if(bk.k==="if"){
+        const branches=[];let cond=bk.e,els=null;
+        for(;;){
+          const r=block(["end","else","elif"]);
+          if(!r.end)throw lineErr(n,"if に対応する end がありません");
+          branches.push({cond,body:r.body});pos++;
+          if(r.end.k==="end")break;
+          if(r.end.k==="elif"){cond=r.end.e;continue}
+          const r2=block(["end"]);
+          if(!r2.end)throw lineErr(n,"else に対応する end がありません");
+          els=r2.body;pos++;break;
+        }
+        body.push({t:"if",branches,els,n});
+      }else{
+        const r=block(["end"]);
+        if(!r.end)throw lineErr(n,bk.k+" に対応する end がありません");
+        pos++;
+        body.push({...bk,t:bk.k,body:r.body,n});
+      }
+    }
+    return {body,end:null};
+  }
+  const r=block([]);
+  return r.body;
+}
+const truthy=src=>Boolean(evaluateTermExpression(src));
+function pushOut(out,lines){
+  for(const l of lines)out.push(l);
+  if(out.length>TERM_MAX_OUT)throw new Error("表示が多すぎるので止めました");
+}
+function splitTop(text,sep){
+  const parts=[];let cur="",q="";
+  for(const ch of text){
+    if(q){cur+=ch;if(ch===q)q=""}
+    else if(ch==="'"||ch==='"'){q=ch;cur+=ch}
+    else if(ch===sep){parts.push(cur.trim());cur=""}
+    else cur+=ch;
+  }
+  if(cur.trim()||parts.length)parts.push(cur.trim());
+  return parts;
+}
+function execBlock(body,out){
+  for(const st of body){
+    if(++termSteps>TERM_MAX_STEPS)throw new Error("実行が長すぎるので止めました（終わらない繰り返し？）");
+    try{execStmt(st,out)}
+    catch(e){
+      if(e&&(e.sig||e.at))throw e;
+      const err=new Error((st.n?st.n+"行目: ":"")+(e&&e.message||e));err.at=true;throw err;
+    }
+  }
+}
+function loopBody(body,out){
+  try{execBlock(body,out);return true}
+  catch(e){if(e&&e.sig==="break")return false;throw e}
+}
+function execStmt(st,out){
+  switch(st.t){
+    case "cmd":{
+      const text=st.text;
+      if(text==="break")throw {sig:"break"};
+      let m;
+      if((m=text.match(/^return(?:\s+(.+))?$/))){if(m[1]!==undefined)termVars.result=evaluateTermExpression(m[1]);throw {sig:"return"}}
+      pushOut(out,termExecuteCommand(text));return;
+    }
+    case "if":{
+      for(const br of st.branches)if(truthy(br.cond)){execBlock(br.body,out);return}
+      if(st.els)execBlock(st.els,out);
+      return;
+    }
+    case "repeat":{
+      const n=clamp(Math.floor(Number(evaluateTermExpression(st.e))),0,TERM_MAX_LOOP);
+      if(!Number.isFinite(n))throw new Error("回数が数字ではありません");
+      for(let k=1;k<=n;k++){termVars.i=k;if(!loopBody(st.body,out))break}
+      return;
+    }
+    case "while":{
+      for(let k=0;k<TERM_MAX_LOOP&&truthy(st.e);k++)if(!loopBody(st.body,out))break;
+      return;
+    }
+    case "for":{
+      let items;
+      const range=st.e.match(/^(.+?)\.\.(.+)$/);
+      if(range&&!/["']/.test(st.e)){
+        const a=Math.floor(Number(evaluateTermExpression(range[1]))),b=Math.floor(Number(evaluateTermExpression(range[2])));
+        if(!Number.isFinite(a)||!Number.isFinite(b))throw new Error("範囲が数字ではありません");
+        items=[];for(let v=a;v<=b&&items.length<TERM_MAX_LOOP;v++)items.push(v);
+      }else items=splitTop(st.e,",").map(x=>evaluateTermExpression(x)).slice(0,TERM_MAX_LOOP);
+      for(const v of items){termVars[st.name]=v;if(!loopBody(st.body,out))break}
+      return;
+    }
+    case "def":{
+      if(Object.prototype.hasOwnProperty.call(TCMD,st.name))throw new Error("「"+st.name+"」は元からあるコマンド名なので使えません");
+      termFuncs[st.name]={params:st.params,body:st.body};return;
+    }
+  }
+}
+function splitArgs(text){
+  const out=[];let cur="",q="";
+  for(const ch of text){
+    if(q){cur+=ch;if(ch===q)q=""}
+    else if(ch==="'"||ch==='"'){q=ch;cur+=ch}
+    else if(/\s/.test(ch)){if(cur){out.push(cur);cur=""}}
+    else cur+=ch;
+  }
+  if(cur)out.push(cur);
+  return out;
+}
+function callTermFunc(name,rest){
+  const fn=termFuncs[name];
+  if(termCallDepth>=30)throw new Error("関数の呼び出しが深すぎます");
+  const args=splitArgs(rest).map(a=>{try{return evaluateTermExpression(a)}catch(e){return a.replace(/^(["'])(.*)\1$/,"$2")}});
+  const saved={};
+  fn.params.forEach((pn,idx)=>{saved[pn]=Object.prototype.hasOwnProperty.call(termVars,pn)?[termVars[pn]]:null;termVars[pn]=args[idx]===undefined?"":args[idx]});
+  const out=[];
+  termCallDepth++;termQuiet++;
+  try{execBlock(fn.body,out)}
+  catch(e){if(!(e&&e.sig==="return"))throw e}
+  finally{
+    termCallDepth--;termQuiet--;
+    for(const pn of fn.params){if(saved[pn])termVars[pn]=saved[pn][0];else delete termVars[pn]}
+  }
+  return out;
+}
+function runProgram(src){
+  const out=[];let err=null;
+  termQuiet++;
+  withBudget(()=>{
+    try{execBlock(parseProgram(src),out)}
+    catch(e){err=e&&e.message?e.message:String(e)}
+  });
+  termQuiet--;
+  return {out,err};
+}
+const TERM_SAMPLE=`# 7の段を計算して、合計で分岐する
+let total = 0
+for k in 1..9
+  let r = 7 * k
+  echo 7 x $k = $r
+  set total = total + r
+end
+if total > 300
+  echo 合計は$total（300より大きい）
+else
+  echo 合計は$total
+end
+
+# 自作コマンド（関数）
+def greet name
+  echo こんにちは、$nameさん
+end
+greet KURO
+`;
+
 function termExecuteCommand(raw){
   const text=raw.trim();
   if(!text)return [];
-  const name=text.toLowerCase().split(/\s+/)[0];
+  const tok=text.split(/\s+/)[0];
+  const name=tok.toLowerCase();
   if(name==="clear"){termOut.textContent="";return []}
+  if(!Object.prototype.hasOwnProperty.call(TCMD,name)&&Object.prototype.hasOwnProperty.call(termFuncs,tok))
+    return withBudget(()=>callTermFunc(tok,text.slice(tok.length).trim()));
   const f=Object.prototype.hasOwnProperty.call(TCMD,name)?TCMD[name]:null;
   if(!f)return ["command not found: "+name+"  （help で一覧）"];
   const result=f(text.slice(name.length).trim());
@@ -696,11 +913,35 @@ function termPrint(lines,cls){
 function openTerm(){
   if(!term){
     term=document.createElement("div");term.className="ix-term";term.setAttribute("role","dialog");term.setAttribute("aria-label","ひみつのターミナル");
-    term.innerHTML='<div class="ix-term-bar"><span>kurolab@lab:~$</span><button type="button" aria-label="閉じる">×</button></div><div class="ix-term-out" aria-live="polite"></div><label class="ix-term-line"><span>&gt;</span><input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="コマンド"></label>';
+    term.innerHTML='<div class="ix-term-bar"><span>kurolab@lab:~$</span><button type="button" aria-label="閉じる">×</button></div><div class="ix-term-out" aria-live="polite"></div><div class="ix-term-ed"><textarea rows="7" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" aria-label="プログラム" placeholder="ここにプログラムを書く。Enterで改行すると、if や repeat のあとは自動で字下げするよ。"></textarea><div class="ix-term-edbar"><button type="button" data-a="run">▶ 実行</button><button type="button" data-a="sample">サンプル</button><button type="button" data-a="clear">消す</button><button type="button" data-a="close">1行入力にもどる</button></div></div><label class="ix-term-line"><span>&gt;</span><input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="コマンド"></label>';
     document.body.append(term);
-    termOut=$(".ix-term-out",term);termIn=$("input",term);
-    $("button",term).addEventListener("click",closeTerm);
-    term.addEventListener("click",e=>{if(!e.target.closest("button"))termIn.focus()});
+    termOut=$(".ix-term-out",term);termIn=$("input",term);termEd=$("textarea",term);
+    $(".ix-term-bar button",term).addEventListener("click",closeTerm);
+    term.addEventListener("click",e=>{if(!e.target.closest("button")&&!e.target.closest(".ix-term-ed"))(term.classList.contains("is-edit")?termEd:termIn).focus()});
+    $(".ix-term-edbar",term).addEventListener("click",e=>{
+      const a=e.target.closest("button");if(!a)return;
+      const act=a.dataset.a;
+      if(act==="run")runEditor();
+      else if(act==="sample"){termEd.value=TERM_SAMPLE;termEd.focus()}
+      else if(act==="clear"){termEd.value="";termEd.focus()}
+      else if(act==="close")closeEditor();
+    });
+    termEd.addEventListener("keydown",edKey);
+    // typing "end" on a line while an auto-inserted "end" already waits below: dedent this one and drop the duplicate
+    termEd.addEventListener("input",()=>{
+      const v=termEd.value,c=termEd.selectionStart,ls=v.lastIndexOf("\n",c-1)+1;
+      let le=v.indexOf("\n",c);if(le<0)le=v.length;
+      const line=v.slice(ls,le);
+      if(line.trim()!=="end"||c!==le)return;
+      const ind=line.match(/^ */)[0].length;if(ind<2)return;
+      const rest=v.slice(le+1),nl=rest.split("\n")[0];
+      if(le>=v.length||nl!==" ".repeat(ind-2)+"end")return;
+      const bs=v.split("\n").map(l=>blockKind(l));
+      const opens=bs.filter(b=>b&&["if","repeat","while","for","def"].includes(b.k)).length,ends=bs.filter(b=>b&&b.k==="end").length;
+      if(ends<=opens)return;
+      const nv=v.slice(0,ls)+" ".repeat(ind-2)+"end"+v.slice(le+1+nl.length);
+      termEd.value=nv;const np=ls+ind-2+3;termEd.setSelectionRange(np,np);
+    });
     termIn.addEventListener("keydown",e=>{
       e.stopPropagation();
       if(e.key==="Escape"){closeTerm();return}
@@ -710,6 +951,7 @@ function openTerm(){
       const raw=termIn.value.trim();termIn.value="";if(!raw)return;
       termHist.push(raw);termPos=termHist.length;
       termPrint(["> "+raw],"ix-term-cmd");
+      if(isOpener(raw)){openEditor(raw);return}
       for(const command of splitTermCommands(raw)){
         const name=command.toLowerCase().split(/\s+/)[0];
         const r=termExecuteCommand(command);
@@ -719,6 +961,80 @@ function openTerm(){
     termPrint(["KUROLAB TERMINAL v1.2","ひみつの端末へようこそ。help と打ってみて。"]);
   }
   term.classList.add("is-on");setTimeout(()=>termIn.focus(),30);
+}
+function openEditor(first){
+  openTerm();
+  term.classList.add("is-edit");
+  if(first){
+    const ind=first.match(/^\s*/)[0];
+    termEd.value=first+"\n"+ind+"  \n"+ind+"end";
+    const caret=first.length+1+ind.length+2;
+    termEd.setSelectionRange(caret,caret);
+  }
+  setTimeout(()=>termEd.focus(),30);
+}
+function closeEditor(){term.classList.remove("is-edit");setTimeout(()=>termIn.focus(),30)}
+function runEditor(){
+  const src=termEd.value;
+  if(!src.trim())return;
+  termPrint(["▶ プログラムを実行"],"ix-term-cmd");
+  const {out,err}=runProgram(src);
+  if(out.length)termPrint(out);
+  if(err)termPrint(["エラー: "+err],"ix-term-err");
+  else if(!out.length)termPrint(["（表示するものはありません）"]);
+}
+function edKey(e){
+  e.stopPropagation();
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==="Escape"){closeTerm();return}
+  const ta=termEd,v=ta.value,s0=ta.selectionStart,e0=ta.selectionEnd;
+  if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runEditor();return}
+  if(e.key==="Tab"){
+    e.preventDefault();
+    if(e.shiftKey){
+      const ls=v.lastIndexOf("\n",s0-1)+1,m=v.slice(ls).match(/^ {1,2}/);
+      if(m){ta.value=v.slice(0,ls)+v.slice(ls+m[0].length);ta.setSelectionRange(Math.max(ls,s0-m[0].length),Math.max(ls,s0-m[0].length))}
+    }else{ta.setRangeText("  ",s0,e0,"end")}
+    return;
+  }
+  if(e.key!=="Enter")return;
+  e.preventDefault();
+  const ls=v.lastIndexOf("\n",s0-1)+1;
+  const before=v.slice(ls,s0),after=v.slice(s0);
+  const lineAll=before+after.split("\n")[0];
+  const trimmed=lineAll.trim();
+  let indent=lineAll.match(/^ */)[0];
+  let next=indent,fix=null,autoEnd=false;
+  const bk=blockKind(trimmed);
+  if(bk&&(bk.k==="end"||bk.k==="else"||bk.k==="elif")){
+    // line up with the opener it belongs to
+    const above=v.slice(0,ls).split("\n");above.pop();
+    let depth=0,want=null;
+    for(let j=above.length-1;j>=0;j--){
+      const b=blockKind(above[j]);if(!b)continue;
+      if(b.k==="end")depth++;
+      else if(["if","repeat","while","for","def"].includes(b.k)){if(depth===0){want=above[j].match(/^ */)[0];break}depth--}
+    }
+    const dedent=want===null?indent:want;
+    if(dedent!==indent)fix={ls,len:indent.length,text:dedent};
+    indent=dedent;next=bk.k==="end"?dedent:dedent+"  ";
+  }else if(bk){
+    next=indent+"  ";
+    // auto-insert "end" when this block is not closed yet
+    const all=v.split("\n").map(l=>blockKind(l));
+    const opens=all.filter(b=>b&&(b.k==="if"||b.k==="repeat"||b.k==="while"||b.k==="for"||b.k==="def")).length;
+    const ends=all.filter(b=>b&&b.k==="end").length;
+    if(opens>ends&&!after.split("\n")[0].trim())autoEnd=true;
+  }
+  let text=v,caret=s0;
+  if(fix){text=text.slice(0,fix.ls)+fix.text+text.slice(fix.ls+fix.len);caret+=fix.text.length-fix.len}
+  let ins="\n"+next;
+  let tail="";
+  if(autoEnd)tail="\n"+indent+"end";
+  text=text.slice(0,caret)+ins+tail+text.slice(caret+(e0-s0));
+  ta.value=text;
+  const pos=caret+ins.length;
+  ta.setSelectionRange(pos,pos);
 }
 function closeTerm(){if(term){term.classList.remove("is-on");termIn.blur()}}
 let crashBusy=false;
