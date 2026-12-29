@@ -136,12 +136,14 @@ function drawParticles(dt){
 }
 
 /* ---------- draggable, stackable bricks ---------- */
-const MAX_BRICKS=14;
+const MAX_BRICKS=14,MAX_LIVE=120;
+let spawnBrick=null;
 const bricks=[];
 let reset,addBtn,physicsOn=false;
-const mk=(el,spawned)=>({el,spawned,x:0,y:0,vx:0,vy:0,spin:0,rot:0,base:parseFloat(getComputedStyle(el).rotate)||0,drag:false,touched:false,moved:false});
+const mk=(el,spawned)=>measureB({el,spawned,x:0,y:0,vx:0,vy:0,spin:0,rot:0,base:parseFloat(getComputedStyle(el).rotate)||0,drag:false,touched:false,moved:false,L:0,T:0,W:0,H:0});
+function measureB(b){b.L=b.el.offsetLeft;b.T=b.el.offsetTop;b.W=b.el.offsetWidth;b.H=b.el.offsetHeight;return b}
 const apply=b=>{b.el.style.translate=`${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;b.el.style.rotate=`${(b.base+b.rot).toFixed(1)}deg`};
-const limits=b=>({minX:-b.el.offsetLeft,maxX:art.clientWidth-b.el.offsetLeft-b.el.offsetWidth,minY:-b.el.offsetTop,maxY:art.clientHeight-b.el.offsetTop-b.el.offsetHeight});
+const limits=b=>({minX:-b.L,maxX:art.clientWidth-b.L-b.W,minY:-b.T,maxY:art.clientHeight-b.T-b.H});
 function played(){art.classList.add("is-played");reset.classList.add("is-on")}
 function bindBrick(b){
   let sx=0,sy=0,px=0,py=0,pt=0,id=null;
@@ -183,16 +185,21 @@ if(art){
   reset=document.createElement("button");reset.type="button";reset.className="ix-reset";reset.textContent="↺ ブロックをもどす";
   addBtn=document.createElement("button");addBtn.type="button";addBtn.className="ix-add";addBtn.textContent="＋ ブロックをふやす";
   hero.append(addBtn,reset);
+  spawnBrick=quiet=>{
+    const el=document.createElement("span"),cols=["--a","--pink","--mint","--blue"],c=cols[Math.floor(rnd(0,4))];
+    el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
+    el.style.left=rnd(8,75).toFixed(1)+"%";el.style.top="2%";el.style.rotate=rnd(-25,25).toFixed(0)+"deg";
+    art.append(el);
+    const b=mk(el,true);b.moved=true;b.vy=0;b.vx=rnd(-260,260);b.spin=rnd(-60,60);
+    bricks.push(b);bindBrick(b);played();physicsOn=true;
+    // recycle the oldest spawned brick so the page never chokes
+    if(bricks.length>MAX_LIVE){const i=bricks.findIndex(x=>x.spawned&&!x.drag);if(i>=0){bricks[i].el.remove();bricks.splice(i,1)}}
+    if(!quiet){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,6)}
+  };
   addBtn.addEventListener("click",e=>{
     e.stopPropagation();
     if(bricks.length>=MAX_BRICKS){toast("もう置けないよ！ もどすで片づけよう");return}
-    const el=document.createElement("span"),cols=["--a","--pink","--mint","--blue"],c=cols[Math.floor(rnd(0,4))];
-    el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
-    el.style.left=rnd(12,70).toFixed(1)+"%";el.style.top="4%";el.style.rotate=rnd(-25,25).toFixed(0)+"deg";
-        art.append(el);
-    const b=mk(el,true);b.moved=true;b.vy=0;b.vx=rnd(-200,200);b.spin=rnd(-60,60);
-    bricks.push(b);bindBrick(b);played();physicsOn=true;
-    const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,6);
+    spawnBrick();
     addBtn.textContent=bricks.length>=MAX_BRICKS?"ブロックいっぱい！":"＋ ブロックをふやす";
   });
   reset.addEventListener("click",e=>{
@@ -208,14 +215,16 @@ if(art){
     reset.classList.remove("is-on");addBtn.textContent="＋ ブロックをふやす";
     const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12);
   });
-  addEventListener("resize",()=>bricks.forEach(b=>{const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=clamp(b.y,l.minY,l.maxY);if(b.moved)apply(b)}));
+  addEventListener("resize",()=>bricks.forEach(b=>{measureB(b);const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=clamp(b.y,l.minY,l.maxY);if(b.moved)apply(b)}));
 }
+let cFrame=0;
 function collide(){
+  if(bricks.length>120&&(++cFrame%3))return;
   for(let i=0;i<bricks.length;i++)for(let j=i+1;j<bricks.length;j++){
     const A=bricks[i],B=bricks[j];
     if(!A.moved&&!B.moved)continue;
-    const aw=A.el.offsetWidth,ah=A.el.offsetHeight,bw=B.el.offsetWidth,bh=B.el.offsetHeight;
-    const ax=A.el.offsetLeft+A.x,ay=A.el.offsetTop+A.y,bx=B.el.offsetLeft+B.x,by=B.el.offsetTop+B.y;
+    const aw=A.W,ah=A.H,bw=B.W,bh=B.H;
+    const ax=A.L+A.x,ay=A.T+A.y,bx=B.L+B.x,by=B.T+B.y;
     const ox=Math.min(ax+aw,bx+bw)-Math.max(ax,bx),oy=Math.min(ay+ah,by+bh)-Math.max(ay,by);
     if(ox<=0||oy<=0)continue;
     // a dragged brick is immovable, the other one gets pushed
@@ -272,8 +281,8 @@ function stepBricks(dt){
   physicsOn=active;
 }
 function restsOnBrick(b){
-  const w=b.el.offsetWidth,h=b.el.offsetHeight,x=b.el.offsetLeft+b.x,y=b.el.offsetTop+b.y;
-  return bricks.some(o=>o!==b&&Math.abs((o.el.offsetTop+o.y)-(y+h))<3&&Math.min(x+w,o.el.offsetLeft+o.x+o.el.offsetWidth)-Math.max(x,o.el.offsetLeft+o.x)>4);
+  const w=b.W,h=b.H,x=b.L+b.x,y=b.T+b.y;
+  return bricks.some(o=>o!==b&&Math.abs((o.T+o.y)-(y+h))<3&&Math.min(x+w,o.L+o.x+o.W)-Math.max(x,o.L+o.x)>4);
 }
 
 /* ---------- 3D tilt on cards (mouse only) ---------- */
@@ -372,7 +381,7 @@ setTimeout(function loop(){spawnStar();setTimeout(loop,rnd(9000,16000))},rnd(500
 let term,termOut,termIn,termHist=[],termPos=0;
 const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
 const TCMD={
-  help:()=>["使えるコマンド:","  about    チームについて","  project  いま進めている研究・開発","  works    公開した成果","  news     活動記録","  member   メンバー","  process  研究・開発の流れ","  join     メンバー募集","  stars    集めた★の数","  bricks   ブロックを3つ追加","  lab      LAB MODE 切替","  rain     ブロックの雨","  date     いまの日時","  clear    画面を消す","  exit     閉じる","ひみつのコマンドも、どこかにあるかも。"],
+  help:()=>["使えるコマンド:","  about    チームについて","  project  いま進めている研究・開発","  works    公開した成果","  news     活動記録","  member   メンバー","  process  研究・開発の流れ","  join     メンバー募集","  stars    集めた★の数","  bricks   ブロックを追加（bricks 30 のように個数も指定できる）","  lab      LAB MODE 切替","  rain     ブロックの雨","  date     いまの日時","  clear    画面を消す","  exit     閉じる","ひみつのコマンドも、どこかにあるかも。"],
   about:()=>["KUROLABTEAM — PLAY THE LAB.",txt($("#about .intro"))||"好奇心から、未来をつくる。"],
   project:()=>{const o=$$("#project .achievement-card h3").map(h=>"・"+txt(h)+"（"+txt(h.parentElement.querySelector(".status"))+"）");return ["IN PROGRESS",...(o.length?o:["準備中です"])]},
   works:()=>{const o=$$("#works .achievement-card h3").map(h=>"・"+txt(h)+"  "+txt(h.parentElement.querySelector(".status")));return ["SELECTED OUTPUT",...(o.length?o:["準備中です"])]},
@@ -381,7 +390,19 @@ const TCMD={
   process:()=>["HOW WE WORK",...$$("#project .process-step").map(li=>"  "+$$("span,strong",li).map(txt).join("  ")+" … "+txt($("p",li)))],
   join:()=>{setTimeout(()=>{location.href="./join.html"},700);return ["メンバー募集のページへ移動します…"]},
   stars:()=>["★ "+stars+" / "+GOAL+(stars>=GOAL?"  ひらめきマスター！":"  画面を横切る星をクリックで集めよう")],
-  bricks:()=>{for(let i=0;i<3;i++)setTimeout(()=>addBtn&&addBtn.click(),i*250);return ["ブロックを追加したよ。ヒーローで遊んでみて。"]},
+  bricks:arg=>{
+    if(!spawnBrick)return ["ERROR: hero.art is not defined（ヒーローが見つからない）"];
+    const n=clamp(parseInt(arg,10)||6,1,60);
+    for(let i=0;i<n;i++)setTimeout(()=>spawnBrick(true),i*90);
+    const total=bricks.length+n;
+    const oops=[
+      ["Uncaught RangeError: Maximum brick stack size exceeded","    at Lab.bricks (hero:"+(100+Math.floor(rnd(0,800)))+")","    at Curiosity.run (idea.js:"+Math.floor(rnd(10,99))+")","…と見せかけて、まったく問題なし。もっと増やそう。"],
+      ["WARNING: brick overflow detected (count="+total+")","  heap usage: "+Math.min(99,Math.floor(40+total/5))+"% … たぶん平気","  hint: もう一度 bricks を打つと、さらに増える"],
+      ["FATAL?: too many bricks in the lab","  [########..] segfault imminent","  …冗談。ただの演出だよ。bricks "+(Math.floor(rnd(2,9))*10)+" で一気に落とせる"],
+      ["Error 418: I'm a teapot, not a brick factory","  retrying… retrying… ok, 作っちゃった","  現在 "+total+" 個（上限なし）"]
+    ];
+    return oops[Math.floor(rnd(0,oops.length))];
+  },
   lab:()=>{const on=root.classList.toggle("lab-mode");return ["LAB MODE "+(on?"ON":"OFF")]},
   rain:()=>{setTimeout(rain,200);return ["ブロックの雨を呼びます…"]},
   date:()=>[new Date().toLocaleString("ja-JP")],
@@ -419,7 +440,7 @@ function openTerm(){
       if(name==="clear"){termOut.textContent="";return}
       const f=Object.prototype.hasOwnProperty.call(TCMD,name)?TCMD[name]:null;
       if(!f)termPrint(["command not found: "+name+"  （help で一覧）"],"ix-term-err");
-      else{const r=f();if(r)termPrint(r)}
+      else{const r=f(raw.split(/\s+/)[1]);if(r)termPrint(r,name==="bricks"?"ix-term-err":"")}
     });
     termPrint(["KUROLAB TERMINAL v1.0","ひみつの端末へようこそ。help と打ってみて。"]);
   }
