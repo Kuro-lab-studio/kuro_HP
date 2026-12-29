@@ -1,0 +1,296 @@
+/* KUROLABTEAM interactive layer. Purely additive: every feature looks for its element
+   and quietly skips if it is missing, so text edits in index.html can't break it. */
+(()=>{
+"use strict";
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(reduce)return;
+const root=document.documentElement;
+root.classList.add("ix-on");
+const fine=matchMedia("(hover:hover) and (pointer:fine)").matches;
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const css=n=>getComputedStyle(root).getPropertyValue(n).trim()||"#ffd84a";
+const palette=()=>["--a","--pink","--mint","--blue"].map(css);
+
+/* ---------- toast ---------- */
+let toastEl,toastTimer=0;
+function toast(msg){
+  if(!toastEl){toastEl=document.createElement("div");toastEl.className="ix-toast";toastEl.setAttribute("role","status");document.body.append(toastEl)}
+  toastEl.textContent=msg;toastEl.classList.add("is-on");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("is-on"),2600);
+}
+
+/* ---------- burst ---------- */
+let bits=0;
+function burst(x,y,n=9,power=1){
+  const cols=palette();
+  n=Math.min(n,Math.max(0,90-bits));
+  for(let i=0;i<n;i++){
+    const el=document.createElement("span"),kind=Math.random();
+    el.className="ix-bit"+(kind<.4?" is-star":kind<.7?" is-round":"");
+    el.style.setProperty("--c",cols[i%cols.length]);
+    el.style.setProperty("--s",rnd(8,16)+"px");
+    document.body.append(el);bits++;
+    const a=rnd(0,Math.PI*2),d=rnd(40,110)*power,rot=rnd(-300,300);
+    el.animate([
+      {transform:`translate(${x}px,${y}px) rotate(0) scale(.4)`,opacity:1},
+      {transform:`translate(${x+Math.cos(a)*d}px,${y+Math.sin(a)*d-30}px) rotate(${rot}deg) scale(1)`,opacity:1,offset:.55},
+      {transform:`translate(${x+Math.cos(a)*d*1.15}px,${y+Math.sin(a)*d+40}px) rotate(${rot*1.4}deg) scale(.2)`,opacity:0}
+    ],{duration:rnd(650,950),easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish=()=>{el.remove();bits--};
+  }
+}
+addEventListener("click",e=>{
+  if(e.target.closest("input,textarea,select"))return;
+  burst(e.clientX,e.clientY,e.target.closest("a,button,summary")?7:5);
+},{passive:true});
+
+/* ---------- scroll progress + shared frame loop ---------- */
+const bar=document.createElement("div");bar.className="ix-progress";bar.setAttribute("aria-hidden","true");document.body.prepend(bar);
+const mouse={x:-9999,y:-9999,gx:0,gy:0,has:false};
+let glow;
+if(fine){
+  glow=document.createElement("div");glow.className="ix-glow";glow.setAttribute("aria-hidden","true");document.body.append(glow);
+  addEventListener("pointermove",e=>{
+    if(e.pointerType!=="mouse")return;
+    mouse.x=e.clientX;mouse.y=e.clientY;
+    if(!mouse.has){mouse.has=true;mouse.gx=mouse.x;mouse.gy=mouse.y;glow.classList.add("is-on")}
+  },{passive:true});
+  document.addEventListener("pointerleave",()=>{mouse.has=false;glow.classList.remove("is-on")});
+}
+
+const hero=$("#hero"),art=$(".hero-art"),canvas=document.createElement("canvas");
+const band=$(".band div"),track=$(".process-track");
+let heroVisible=true,bandVisible=false;
+
+/* band: scroll-driven marquee */
+let bandText="",bandPeriod=0;
+if(band){
+  bandText=band.textContent;
+  band.textContent=bandText.repeat(4);
+  const measure=()=>{bandPeriod=band.scrollWidth/8};
+  measure();addEventListener("resize",measure);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  new IntersectionObserver(es=>{bandVisible=es[0].isIntersecting},{rootMargin:"100px"}).observe(band.parentElement);
+}
+
+/* process track */
+let trackLine,trackFill,steps=[];
+if(track){
+  trackLine=document.createElement("span");trackLine.className="ix-trackline";trackLine.setAttribute("aria-hidden","true");
+  trackFill=document.createElement("i");trackLine.append(trackFill);
+  track.before(trackLine);
+  steps=$$(".process-step",track);
+}
+
+/* ---------- hero particles ---------- */
+let ctx,parts=[],cw=0,ch=0,dpr=1,heroPtr={x:-999,y:-999};
+if(hero){
+  canvas.className="ix-canvas";canvas.setAttribute("aria-hidden","true");
+  hero.prepend(canvas);ctx=canvas.getContext("2d");
+  const resize=()=>{
+    dpr=Math.min(devicePixelRatio||1,2);
+    cw=hero.clientWidth;ch=hero.clientHeight;
+    canvas.width=cw*dpr;canvas.height=ch*dpr;
+    const want=clamp(Math.round(cw*ch/16000),16,56);
+    while(parts.length<want)parts.push({x:rnd(0,cw),y:rnd(0,ch),vx:rnd(-.25,.25),vy:rnd(-.25,.25),s:rnd(5,12),c:Math.floor(rnd(0,4)),k:Math.floor(rnd(0,3)),r:rnd(0,6.28),vr:rnd(-.01,.01)});
+    parts.length=want;
+  };
+  resize();
+  new ResizeObserver(resize).observe(hero);
+  new IntersectionObserver(es=>{heroVisible=es[0].isIntersecting},{rootMargin:"60px"}).observe(hero);
+  const track2=e=>{
+    const r=hero.getBoundingClientRect();
+    heroPtr.x=e.clientX-r.left;heroPtr.y=e.clientY-r.top;
+    if(art){
+      const a=art.getBoundingClientRect();
+      art.style.setProperty("--px",clamp((e.clientX-(a.left+a.width/2))/(a.width/2+200),-1,1).toFixed(3));
+      art.style.setProperty("--py",clamp((e.clientY-(a.top+a.height/2))/(a.height/2+200),-1,1).toFixed(3));
+    }
+  };
+  addEventListener("pointermove",track2,{passive:true});
+  addEventListener("pointerdown",track2,{passive:true});
+  hero.addEventListener("pointerleave",()=>{heroPtr.x=heroPtr.y=-999;if(art){art.style.setProperty("--px",0);art.style.setProperty("--py",0)}});
+}
+function drawParticles(dt){
+  if(!ctx)return;
+  const cols=palette();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
+  ctx.lineWidth=2;ctx.strokeStyle="#111114";
+  for(const p of parts){
+    const dx=p.x-heroPtr.x,dy=p.y-heroPtr.y,d2=dx*dx+dy*dy;
+    if(d2<130*130){const d=Math.sqrt(d2)||1,f=(1-d/130)*1.6;p.vx+=dx/d*f*.5;p.vy+=dy/d*f*.5}
+    p.vx*=.985;p.vy*=.985;
+    p.vx+=rnd(-.01,.01);p.vy+=rnd(-.01,.01);
+    p.x+=p.vx*dt*.06;p.y+=p.vy*dt*.06;p.r+=p.vr*dt*.06;
+    if(p.x<-20)p.x=cw+20;else if(p.x>cw+20)p.x=-20;
+    if(p.y<-20)p.y=ch+20;else if(p.y>ch+20)p.y=-20;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=cols[p.c];
+    ctx.beginPath();
+    if(p.k===0)ctx.arc(0,0,p.s/2,0,6.283);
+    else if(p.k===1)ctx.rect(-p.s/2,-p.s/2,p.s,p.s);
+    else{const h=p.s/2,w=p.s/6;ctx.rect(-h,-w,p.s,w*2);ctx.rect(-w,-h,w*2,p.s)}
+    ctx.fill();ctx.stroke();ctx.restore();
+  }
+}
+
+/* ---------- draggable bricks ---------- */
+const bricks=art?$$(".toy-brick",art).map(el=>({el,x:0,y:0,vx:0,vy:0,spin:0,rot:0,base:parseFloat(getComputedStyle(el).rotate)||0,drag:false,touched:false,moved:false})):[];
+let reset,physicsOn=false;
+if(bricks.length){
+  reset=document.createElement("button");reset.type="button";reset.className="ix-reset";reset.textContent="↺ ブロックをもどす";
+  hero.append(reset);
+  const apply=b=>{b.el.style.translate=`${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;b.el.style.rotate=`${(b.base+b.rot).toFixed(1)}deg`};
+  const limits=b=>({minX:-b.el.offsetLeft,maxX:art.clientWidth-b.el.offsetLeft-b.el.offsetWidth,minY:-b.el.offsetTop,maxY:art.clientHeight-b.el.offsetTop-b.el.offsetHeight});
+  bricks.forEach(b=>{
+    let sx=0,sy=0,px=0,py=0,pt=0,id=null;
+    b.el.addEventListener("pointerdown",e=>{
+      e.preventDefault();
+      id=e.pointerId;b.el.setPointerCapture(id);
+      b.drag=true;b.vx=b.vy=b.spin=0;b.el.classList.add("is-dragging");
+      sx=e.clientX-b.x;sy=e.clientY-b.y;px=e.clientX;py=e.clientY;pt=performance.now();
+      physicsOn=true;
+    });
+    b.el.addEventListener("pointermove",e=>{
+      if(!b.drag||e.pointerId!==id)return;
+      const l=limits(b),now=performance.now(),dt=Math.max(8,now-pt);
+      b.x=clamp(e.clientX-sx,l.minX,l.maxX);b.y=clamp(e.clientY-sy,l.minY,l.maxY);
+      b.vx=b.vx*.5+((e.clientX-px)/dt*1000)*.5;b.vy=b.vy*.5+((e.clientY-py)/dt*1000)*.5;
+      px=e.clientX;py=e.clientY;pt=now;
+      b.moved=true;apply(b);
+    });
+    const end=e=>{
+      if(!b.drag||e.pointerId!==id)return;
+      b.drag=false;b.el.classList.remove("is-dragging");
+      if(performance.now()-pt>90)b.vx=b.vy=0;
+      b.vx=clamp(b.vx,-2200,2200);b.vy=clamp(b.vy,-2200,2200);b.spin=b.vx*.05;
+      if(b.moved){
+        art.classList.add("is-played");reset.classList.add("is-on");
+        if(!b.touched){
+          b.touched=true;
+          if(bricks.every(x=>x.touched)){
+            const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,36,1.8);toast("NICE PLAY! ブロックを全部さわったね");
+          }
+        }
+      }
+      physicsOn=true;
+    };
+    b.el.addEventListener("pointerup",end);b.el.addEventListener("pointercancel",end);
+    b.el.addEventListener("lostpointercapture",end);
+  });
+  reset.addEventListener("click",e=>{
+    e.stopPropagation();
+    bricks.forEach(b=>{
+      b.vx=b.vy=b.spin=0;b.moved=false;
+      const from={translate:b.el.style.translate||"0px 0px",rotate:b.el.style.rotate||`${b.base}deg`};
+      b.x=b.y=b.rot=0;
+      b.el.animate([from,{translate:"0px 0px",rotate:`${b.base}deg`}],{duration:500,easing:"cubic-bezier(.3,1.4,.5,1)"});
+      b.el.style.translate="";b.el.style.rotate="";
+    });
+    reset.classList.remove("is-on");
+    const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12);
+  });
+  addEventListener("resize",()=>bricks.forEach(b=>{const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=clamp(b.y,l.minY,l.maxY);if(b.moved)apply(b)}));
+  var stepBricks=dt=>{
+    const s=dt/1000;let active=false;
+    for(const b of bricks){
+      if(b.drag){active=true;continue}
+      if(!b.moved)continue;
+      const l=limits(b);
+      b.vy+=2400*s;b.x+=b.vx*s;b.y+=b.vy*s;b.rot+=b.spin*s;
+      if(b.x<l.minX){b.x=l.minX;b.vx=-b.vx*.55;b.spin*=-.6}
+      if(b.x>l.maxX){b.x=l.maxX;b.vx=-b.vx*.55;b.spin*=-.6}
+      if(b.y<l.minY){b.y=l.minY;b.vy=-b.vy*.55}
+      if(b.y>=l.maxY){
+        b.y=l.maxY;
+        if(Math.abs(b.vy)>160)b.vy=-b.vy*.5;else b.vy=0;
+        b.vx*=Math.pow(.02,s);b.spin*=Math.pow(.02,s);
+      }
+      if(b.y<l.maxY-1||Math.abs(b.vx)>6||Math.abs(b.vy)>6)active=true;
+      else{b.vx=b.vy=b.spin=0}
+      apply(b);
+    }
+    physicsOn=active;
+  };
+}
+
+/* ---------- 3D tilt on cards (mouse only) ---------- */
+if(fine){
+  $$(".what-card,.process-step,.achievement-card,.contact-panel,.idea-capsule").forEach(el=>{
+    el.addEventListener("pointermove",e=>{
+      if(e.pointerType!=="mouse")return;
+      const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+      el.style.transition="transform .12s ease-out";
+      el.style.transform=`perspective(800px) rotateX(${(-y*6).toFixed(2)}deg) rotateY(${(x*8).toFixed(2)}deg) translateY(-3px)`;
+    });
+    el.addEventListener("pointerleave",()=>{el.style.transition="";el.style.transform=""});
+  });
+}
+
+/* ---------- idea button: sparkle ---------- */
+const ideaBtn=$("#idea-next");
+if(ideaBtn)ideaBtn.addEventListener("click",()=>{const r=ideaBtn.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,14,1.3)});
+
+/* ---------- easter eggs ---------- */
+// 1) tap the logo 5 times -> LAB MODE (palette swap)
+let taps=0,tapTimer=0;
+$$(".wordmark").forEach(w=>w.addEventListener("click",e=>{
+  taps++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1800);
+  if(taps>=5){
+    taps=0;
+    const on=root.classList.toggle("lab-mode");
+    burst(e.clientX,e.clientY,40,2);
+    toast(on?"LAB MODE ON — もう一度ロゴを5回タップでもどる":"LAB MODE OFF");
+  }
+}));
+// 2) ↑↑↓↓←→←→BA -> brick rain
+const konami=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+let kpos=0;
+addEventListener("keydown",e=>{
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  kpos=k===konami[kpos]?kpos+1:(k===konami[0]?1:0);
+  if(kpos===konami.length){kpos=0;rain()}
+});
+function rain(){
+  toast("BRICK RAIN!");
+  const cols=palette();
+  for(let i=0;i<36;i++){
+    const el=document.createElement("span");el.className="ix-bit ix-rain";
+    const s=rnd(22,46);el.style.setProperty("--s",s+"px");el.style.setProperty("--c",cols[i%4]);
+    document.body.append(el);
+    const x=rnd(0,innerWidth-s),rot=rnd(-240,240);
+    el.animate([
+      {transform:`translate(${x}px,${-80}px) rotate(0)`},
+      {transform:`translate(${x+rnd(-60,60)}px,${innerHeight+60}px) rotate(${rot}deg)`}
+    ],{duration:rnd(1400,2600),delay:rnd(0,1200),easing:"cubic-bezier(.5,0,.9,.6)",fill:"both"}).onfinish=()=>el.remove();
+  }
+}
+// footer hint (so people can find it)
+const fb=$(".site-footer small");
+if(fb){const h=document.createElement("span");h.className="ix-hint";h.textContent="ひみつ: ロゴを5回タップしてみて。";fb.after(h)}
+
+/* ---------- main loop ---------- */
+let last=performance.now(),running=true;
+document.addEventListener("visibilitychange",()=>{running=!document.hidden;last=performance.now();if(running)requestAnimationFrame(frame)});
+function frame(now){
+  if(!running)return;
+  const dt=Math.min(50,now-last);last=now;
+  const y=scrollY,max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+  bar.style.setProperty("--p",(y/max).toFixed(4));
+  if(glow&&mouse.has){
+    mouse.gx+=(mouse.x-mouse.gx)*.14;mouse.gy+=(mouse.y-mouse.gy)*.14;
+    glow.style.transform=`translate(${mouse.gx.toFixed(1)}px,${mouse.gy.toFixed(1)}px)`;
+  }
+  if(heroVisible)drawParticles(dt);
+  if(band&&bandVisible&&bandPeriod)band.style.transform=`translate3d(${(-((y*.45+now*.02)%bandPeriod)).toFixed(1)}px,0,0)`;
+  if(track){
+    const r=track.getBoundingClientRect(),p=clamp((innerHeight*.85-r.top)/(r.height+innerHeight*.1),0,1);
+    trackFill.style.setProperty("--p",p.toFixed(3));
+    steps.forEach((s,i)=>s.classList.toggle("is-lit",p>=(i+.4)/steps.length));
+  }
+  if(physicsOn&&typeof stepBricks==="function")stepBricks(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();

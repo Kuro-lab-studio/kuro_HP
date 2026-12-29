@@ -1,0 +1,59 @@
+/* KUROLABTEAM interactive layer — loaded after styles.css. Everything here is decoration;
+   interactive.js adds .ix-on to <html> only when motion is allowed. */
+
+/* scroll progress */
+.ix-progress{position:fixed;z-index:90;top:0;left:0;right:0;height:5px;pointer-events:none;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--a),var(--pink),var(--mint),var(--blue));border-bottom:2px solid var(--ink)}
+
+/* cursor glow (mouse only) */
+.ix-glow{position:fixed;z-index:1;left:0;top:0;width:26rem;height:26rem;margin:-13rem 0 0 -13rem;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle,#ffd84a66 0,#ff75b522 38%,transparent 66%);mix-blend-mode:multiply;will-change:transform}
+.ix-glow.is-on{opacity:1}
+
+/* particles behind the hero */
+.ix-canvas{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}
+
+/* hero art tilt */
+.ix-on .hero-art{--px:0;--py:0}
+.ix-on .art-orbit{transform-style:preserve-3d;transform:rotateX(calc(var(--py)*-12deg)) rotateY(calc(var(--px)*14deg));transition:transform .18s ease-out}
+.ix-on .art-core{transform:translateZ(26px)}
+.ix-on .art-tag{transform:translateZ(54px)}
+
+/* draggable bricks */
+.ix-on .hero-art .toy-brick{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ix-on .hero-art .toy-brick.is-dragging{cursor:grabbing;z-index:6;scale:1.18;transition:none;box-shadow:8px 10px 0 var(--ink)}
+.ix-on .hero-art::after{content:"DRAG THE BRICKS ↗";position:absolute;left:50%;bottom:.7rem;translate:-50% 0;z-index:2;padding:.25rem .6rem;border:2px solid var(--ink);background:#fff;font:800 .6rem Unbounded,sans-serif;letter-spacing:.08em;white-space:nowrap;transition:opacity .4s}
+.ix-on .hero-art.is-played::after{opacity:0}
+.ix-reset{position:absolute;z-index:5;top:-1.35rem;right:1.5rem;padding:.35rem .8rem;border:2px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);font:900 .75rem "Zen Kaku Gothic New",sans-serif;cursor:pointer;opacity:0;pointer-events:none;translate:0 .4rem;transition:opacity .25s,translate .25s}
+.ix-reset.is-on{opacity:1;pointer-events:auto;translate:0 0}
+.ix-reset:hover{background:var(--a)}
+.ix-reset:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* process track: scroll-driven fill */
+.ix-trackline{display:block;height:.9rem;margin:1.25rem 0 -.4rem;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.ix-trackline i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--a),var(--pink),var(--mint),var(--blue))}
+.ix-on .process-step span{width:fit-content;margin-left:-.45rem;padding:.2rem .45rem;transition:background-color .3s,color .3s}
+.ix-on .process-step.is-lit span{background:var(--ink);color:#fff}
+
+/* burst particles */
+.ix-bit{position:fixed;z-index:95;left:0;top:0;width:var(--s,10px);height:var(--s,10px);pointer-events:none;background:var(--c,var(--a));border:2px solid var(--ink);will-change:transform,opacity}
+.ix-bit.is-star{border:0;clip-path:polygon(50% 0,58% 34%,79% 9%,66% 40%,100% 50%,66% 60%,79% 91%,58% 66%,50% 100%,42% 66%,21% 91%,34% 60%,0 50%,34% 40%,21% 9%,42% 34%)}
+.ix-bit.is-round{border-radius:50%}
+.ix-rain{border-radius:.3rem;box-shadow:3px 4px 0 var(--ink)}
+
+/* toast */
+.ix-toast{position:fixed;z-index:96;left:50%;bottom:max(1.25rem,env(safe-area-inset-bottom,0px));translate:-50% 1.5rem;max-width:calc(100vw - 2rem);padding:.7rem 1.1rem;border:3px solid var(--ink);background:var(--a);box-shadow:5px 5px 0 var(--ink);font-weight:900;font-size:.9rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,translate .25s}
+.ix-toast.is-on{opacity:1;translate:-50% 0}
+
+/* LAB MODE: swap the palette */
+html.lab-mode{--a:#7dff6b;--pink:#ff8a3d;--mint:#7ce3ff;--blue:#b56bff}
+html.lab-mode .wordmark span{color:#ff8a3d}
+
+/* footer hint */
+.ix-hint{display:block;margin-top:.5rem;color:#9c9ca8;font-size:.7rem;letter-spacing:.04em}
+
+@media(max-width:760px){
+  .ix-reset{right:1rem}
+  .ix-glow{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .ix-progress,.ix-glow,.ix-canvas,.ix-bit,.ix-reset{display:none!important}
+}
