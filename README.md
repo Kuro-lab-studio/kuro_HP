@@ -15,6 +15,7 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/（独自ドメインへ
 - `join.html` — メンバー募集の案内
 - `privacy.html` — 個人情報の扱い
 - `styles.css` — サイト全体のスタイル
+- `interactive.js` / `interactive.css` — ブロックの物理演出、隠しターミナルなどの操作
 - `logo.svg` — KUROLABTEAMの横組みロゴ
 - `logo-mark.svg` — 黒猫と軌道のシンボルロゴ
 - `favicon.svg` — ブラウザー用アイコン
@@ -30,6 +31,8 @@ GitHub Pages: https://kuro-lab-studio.github.io/kuro_HP/（独自ドメインへ
 4. メンバーは公開用ニックネームを基本とし、本人の確認を得た情報だけを掲載します。サンプルデータは公開版に含めません。
 5. お知らせには実際の日付と内容を記載します。
 6. 公開前にスマートフォンとPCの両方で表示・リンク・キーボード操作を確認します。
+
+トップページでは `/` または `` ` `` キーで隠しターミナルを開き、`help` で操作一覧を確認できます。
 
 ## GitHub Pages
 

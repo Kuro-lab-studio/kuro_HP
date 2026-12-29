@@ -151,7 +151,7 @@ function loadMatter(){
   return matterPromise;
 }
 const measure=b=>{b.L=b.el.offsetLeft;b.T=b.el.offsetTop;b.W=b.el.offsetWidth;b.H=b.el.offsetHeight;return b};
-const mk=(el,spawned)=>measure({el,spawned,original:!spawned,body:null,cons:null,drag:false,touched:false,L:0,T:0,W:0,H:0,base:parseFloat(getComputedStyle(el).rotate)||0,px:NaN,py:NaN,pa:NaN,home:null});
+const mk=(el,spawned)=>measure({el,spawned,original:!spawned,body:null,cons:null,drag:false,touched:false,L:0,T:0,W:0,H:0,base:parseFloat(getComputedStyle(el).rotate)||0,px:NaN,py:NaN,pa:NaN,rsY:NaN,rsV:NaN,home:null,scrollY:0,scrollV:0});
 function worldSize(){return broken?{w:innerWidth,h:innerHeight}:{w:art.clientWidth,h:art.clientHeight}}
 function buildWalls(){
   if(!engine)return;
@@ -171,24 +171,42 @@ function initEngine(){
   engine=M.Engine.create({enableSleeping:true});engine.gravity.y=1.15;
   buildWalls();
   for(const b of all){const c=homePos(b);makeBody(b,c.x,c.y,rad(b.base));b.home=c}
+  physicsOn=all.some(b=>Math.abs(b.scrollY)>.08||Math.abs(b.scrollV)>.08);
 }
 function render(){
   for(const b of all){
     const bd=b.body;if(!bd)continue;
     const x=bd.position.x,y=bd.position.y,a=bd.angle;
-    if(x===b.px&&y===b.py&&a===b.pa)continue;
-    b.px=x;b.py=y;b.pa=a;
-    b.el.style.translate=`${(x-b.W/2-b.L).toFixed(1)}px ${(y-b.H/2-b.T).toFixed(1)}px`;
-    b.el.style.rotate=`${deg(a).toFixed(1)}deg`;
+    if(x===b.px&&y===b.py&&a===b.pa&&b.scrollY===b.rsY&&b.scrollV===b.rsV)continue;
+    b.px=x;b.py=y;b.pa=a;b.rsY=b.scrollY;b.rsV=b.scrollV;
+    b.el.style.translate=`${(x-b.W/2-b.L).toFixed(1)}px ${(y-b.H/2-b.T+b.scrollY).toFixed(1)}px`;
+    b.el.style.rotate=`${(deg(a)+clamp(b.scrollV*.035,-5,5)).toFixed(1)}deg`;
   }
 }
 function stepBricks(dt){
   if(!engine){physicsOn=false;return}
   M.Engine.update(engine,Math.min(dt,33));
+  const frameScale=dt/16.67;
+  for(const b of all){
+    if(b.drag)continue;
+    b.scrollY+=b.scrollV*frameScale;
+    b.scrollV-=b.scrollY*.075*frameScale;
+    b.scrollV*=Math.pow(.82,frameScale);
+    if(Math.abs(b.scrollY)<.08&&Math.abs(b.scrollV)<.08)b.scrollY=b.scrollV=0;
+  }
   render();
-  physicsOn=all.some(b=>b.drag||(b.body&&!b.body.isSleeping));
+  physicsOn=all.some(b=>b.drag||(b.body&&!b.body.isSleeping)||Math.abs(b.scrollY)>.08||Math.abs(b.scrollV)>.08);
 }
 const wake=()=>{physicsOn=true;if(engine)for(const b of all)if(b.body)M.Sleeping.set(b.body,false)};
+let previousScrollY=scrollY;
+addEventListener("scroll",()=>{
+  if(broken)return;
+  const current=scrollY,delta=clamp(current-previousScrollY,-140,140);
+  previousScrollY=current;
+  if(!delta)return;
+  for(const b of all)if(!b.drag)b.scrollV+=delta*.55;
+  physicsOn=true;
+},{passive:true});
 function toWorld(e){
   if(broken)return {x:e.clientX,y:e.clientY};
   const r=art.getBoundingClientRect();return {x:e.clientX-r.left-art.clientLeft,y:e.clientY-r.top-art.clientTop};
@@ -268,6 +286,7 @@ function breakFrame(){
   broken=true;
   const L=getLayer();
   for(const b of all){
+    b.scrollY=b.scrollV=0;
     const cs=getComputedStyle(b.el);
     b.homeColor=cs.getPropertyValue("--brick-color");
     b.el.style.setProperty("--brick-color",b.homeColor);
@@ -286,6 +305,7 @@ function restoreFrame(){
   broken=false;
   for(const b of all.filter(x=>x.spawned))removeBrick(b);
   for(const b of all){
+    b.scrollY=b.scrollV=0;
     b.el.style.cssText="";b.el.style.setProperty("--brick-color",b.homeColor);
     art.append(b.el);
     measure(b);b.px=NaN;
@@ -336,6 +356,7 @@ if(art){
     else{
       for(const b of all.filter(x=>x.spawned))removeBrick(b);
       for(const b of all){
+        b.scrollY=b.scrollV=0;
         measure(b);const c=homePos(b);
         M.Body.setPosition(b.body,c);M.Body.setAngle(b.body,rad(b.base));
         M.Body.setVelocity(b.body,{x:0,y:0});M.Body.setAngularVelocity(b.body,0);
@@ -447,8 +468,15 @@ setTimeout(function loop(){spawnStar();setTimeout(loop,rnd(9000,16000))},rnd(500
 // open: press ` or /  |  type "kuro" anywhere  |  tap the "01 / 07" line under the hero 3 times
 let term,termOut,termIn,termHist=[],termPos=0;
 const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+const sectionIds=["home","about","what-we-do","project","works","journal","contact"];
+function goToSection(id){
+  const target=document.getElementById(id);
+  if(!target)return false;
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+  return true;
+}
 const TCMD={
-  help:()=>["使えるコマンド:","  about    チームについて","  project  いま進めている研究・開発","  works    公開した成果","  news     活動記録","  member   メンバー","  process  研究・開発の流れ","  join     メンバー募集","  stars    集めた★の数","  date     いまの日時","  clear    画面を消す","  exit     閉じる","……ここに載っていないコマンドも、ある。"],
+  help:()=>["使えるコマンド:","  about / project / works / news / member / process / join","  stars / date / whoami / secret / konami","  home / scroll <section> / random / count","  spawn [1-8] / restore / bricks [1-120] / rain","  theme / lab / spin / shake / sparkle","  fortune / echo <text> / ping / version / ls","  clear / exit","セクション: "+sectionIds.join(", ")],
   about:()=>["KUROLABTEAM — PLAY THE LAB.",txt($("#about .intro"))||"好奇心から、未来をつくる。"],
   project:()=>{const o=$$("#project .achievement-card h3").map(h=>"・"+txt(h)+"（"+txt(h.parentElement.querySelector(".status"))+"）");return ["IN PROGRESS",...(o.length?o:["準備中です"])]},
   works:()=>{const o=$$("#works .achievement-card h3").map(h=>"・"+txt(h)+"  "+txt(h.parentElement.querySelector(".status")));return ["SELECTED OUTPUT",...(o.length?o:["準備中です"])]},
@@ -457,6 +485,28 @@ const TCMD={
   process:()=>["HOW WE WORK",...$$("#project .process-step").map(li=>"  "+$$("span,strong",li).map(txt).join("  ")+" … "+txt($("p",li)))],
   join:()=>{setTimeout(()=>{location.href="./join.html"},700);return ["メンバー募集のページへ移動します…"]},
   stars:()=>["★ "+stars+" / "+GOAL+(stars>=GOAL?"  ひらめきマスター！":"  画面を横切る星をクリックで集めよう")],
+  home:()=>{goToSection("home");return ["ホームへ移動します…"]},
+  scroll:arg=>{const id=sectionIds.includes(arg)?arg:null;return id&&goToSection(id)?[id+" へ移動します…"]:["移動先: "+sectionIds.join(" / ")]},
+  random:()=>{const id=sectionIds[Math.floor(rnd(0,sectionIds.length))];goToSection(id);return ["ランダム移動: "+id]},
+  count:()=>["BRICKS / "+all.length,"★ / "+stars+" of "+GOAL],
+  spawn:arg=>{
+    if(!spawnBrick)return ["ERROR: hero.art is not defined"];
+    const wanted=clamp(parseInt(arg,10)||1,1,8);
+    const available=broken?MAX_LOOSE-all.filter(b=>b.spawned).length:MAX_BRICKS-all.length;
+    const n=Math.max(0,Math.min(wanted,available));
+    if(!n)return ["ブロックはこれ以上追加できません。reset で片づけてね。"];
+    for(let i=0;i<n;i++)setTimeout(()=>spawnBrick(),i*120);
+    return ["ブロックを "+n+" 個追加します…"];
+  },
+  restore:()=>{if(!reset)return ["ERROR: hero.art is not defined"];reset.click();return ["ブロックをもどしました。"]},
+  theme:()=>{const on=root.classList.toggle("lab-mode");return ["LAB MODE "+(on?"ON":"OFF")]},
+  spin:()=>{const orbit=$(".art-orbit");if(orbit)orbit.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:900,easing:"ease-in-out"});return ["研究室を回転中…"]},
+  shake:()=>{const main=$("main")||document.body;main.classList.add("ix-glitch");setTimeout(()=>main.classList.remove("ix-glitch"),700);return ["SHAKE!"]},
+  sparkle:()=>{burst(innerWidth/2,innerHeight/2,24,1.8);return ["ひらめきを散らしました ★"]},
+  fortune:()=>[["今日は小さな実験が大きな発見につながる。","迷ったら、まず試作品をつくろう。","休憩も研究のうち。深呼吸していこう。","そのアイデア、ブロックひとつ分だけ形にしてみよう。"][Math.floor(rnd(0,4))]],
+  echo:arg=>[arg||"（入力がありません）"],
+  ping:()=>["PONG — "+Math.floor(rnd(8,42))+"ms (local)"],
+  version:()=>["KUROLAB TERMINAL v1.1"],
   bricks:arg=>{
     if(!spawnBrick)return ["ERROR: hero.art is not defined"];
     const n=clamp(parseInt(arg,10)||24,1,120);
@@ -476,7 +526,7 @@ const TCMD={
   rain:()=>{setTimeout(rain,200);return ["ブロックの雨を呼びます…"]},
   date:()=>[new Date().toLocaleString("ja-JP")],
   whoami:()=>["あなたは、好奇心のある訪問者。"],
-  ls:()=>["about  project  works  news  member  process  join"],
+  ls:()=>["about  project  works  news  member  process  join","home  scroll  random  count  spawn  restore","theme  spin  shake  sparkle  fortune  echo  ping  version"],
   sudo:()=>["Permission denied. ……でも、その好奇心は大歓迎。"],
   konami:()=>["↑ ↑ ↓ ↓ ← → ← → B A"],
   secret:()=>["ロゴを5回タップ。ひらめきスターを10個。いろいろ試してみて。"],
@@ -509,9 +559,9 @@ function openTerm(){
       if(name==="clear"){termOut.textContent="";return}
       const f=Object.prototype.hasOwnProperty.call(TCMD,name)?TCMD[name]:null;
       if(!f)termPrint(["command not found: "+name+"  （help で一覧）"],"ix-term-err");
-      else{const r=f(raw.split(/\s+/)[1]);if(r)termPrint(r,name==="bricks"?"ix-term-err":"")}
+      else{const r=f(raw.slice(name.length).trim());if(r)termPrint(r,name==="bricks"?"ix-term-err":"")}
     });
-    termPrint(["KUROLAB TERMINAL v1.0","ひみつの端末へようこそ。help と打ってみて。"]);
+    termPrint(["KUROLAB TERMINAL v1.1","ひみつの端末へようこそ。help と打ってみて。"]);
   }
   term.classList.add("is-on");setTimeout(()=>termIn.focus(),30);
 }
