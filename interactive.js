@@ -135,52 +135,69 @@ function drawParticles(dt){
   }
 }
 
-/* ---------- draggable bricks ---------- */
-const bricks=art?$$(".toy-brick",art).map(el=>({el,x:0,y:0,vx:0,vy:0,spin:0,rot:0,base:parseFloat(getComputedStyle(el).rotate)||0,drag:false,touched:false,moved:false})):[];
-let reset,physicsOn=false;
-if(bricks.length){
-  reset=document.createElement("button");reset.type="button";reset.className="ix-reset";reset.textContent="↺ ブロックをもどす";
-  hero.append(reset);
-  const apply=b=>{b.el.style.translate=`${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;b.el.style.rotate=`${(b.base+b.rot).toFixed(1)}deg`};
-  const limits=b=>({minX:-b.el.offsetLeft,maxX:art.clientWidth-b.el.offsetLeft-b.el.offsetWidth,minY:-b.el.offsetTop,maxY:art.clientHeight-b.el.offsetTop-b.el.offsetHeight});
-  bricks.forEach(b=>{
-    let sx=0,sy=0,px=0,py=0,pt=0,id=null;
-    b.el.addEventListener("pointerdown",e=>{
-      e.preventDefault();
-      id=e.pointerId;b.el.setPointerCapture(id);
-      b.drag=true;b.vx=b.vy=b.spin=0;b.el.classList.add("is-dragging");
-      sx=e.clientX-b.x;sy=e.clientY-b.y;px=e.clientX;py=e.clientY;pt=performance.now();
-      physicsOn=true;
-    });
-    b.el.addEventListener("pointermove",e=>{
-      if(!b.drag||e.pointerId!==id)return;
-      const l=limits(b),now=performance.now(),dt=Math.max(8,now-pt);
-      b.x=clamp(e.clientX-sx,l.minX,l.maxX);b.y=clamp(e.clientY-sy,l.minY,l.maxY);
-      b.vx=b.vx*.5+((e.clientX-px)/dt*1000)*.5;b.vy=b.vy*.5+((e.clientY-py)/dt*1000)*.5;
-      px=e.clientX;py=e.clientY;pt=now;
-      b.moved=true;apply(b);
-    });
-    const end=e=>{
-      if(!b.drag||e.pointerId!==id)return;
-      b.drag=false;b.el.classList.remove("is-dragging");
-      if(performance.now()-pt>90)b.vx=b.vy=0;
-      b.vx=clamp(b.vx,-2200,2200);b.vy=clamp(b.vy,-2200,2200);b.spin=b.vx*.05;
-      if(b.moved){
-        art.classList.add("is-played");reset.classList.add("is-on");
-        if(!b.touched){
-          b.touched=true;
-          if(bricks.every(x=>x.touched)){
-            const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,36,1.8);toast("NICE PLAY! ブロックを全部さわったね");
-          }
+/* ---------- draggable, stackable bricks ---------- */
+const MAX_BRICKS=14;
+const bricks=[];
+let reset,addBtn,physicsOn=false;
+const mk=(el,spawned)=>({el,spawned,x:0,y:0,vx:0,vy:0,spin:0,rot:0,base:parseFloat(getComputedStyle(el).rotate)||0,drag:false,touched:false,moved:false});
+const apply=b=>{b.el.style.translate=`${b.x.toFixed(1)}px ${b.y.toFixed(1)}px`;b.el.style.rotate=`${(b.base+b.rot).toFixed(1)}deg`};
+const limits=b=>({minX:-b.el.offsetLeft,maxX:art.clientWidth-b.el.offsetLeft-b.el.offsetWidth,minY:-b.el.offsetTop,maxY:art.clientHeight-b.el.offsetTop-b.el.offsetHeight});
+function played(){art.classList.add("is-played");reset.classList.add("is-on")}
+function bindBrick(b){
+  let sx=0,sy=0,px=0,py=0,pt=0,id=null;
+  b.el.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    id=e.pointerId;b.el.setPointerCapture(id);
+    b.drag=true;b.vx=b.vy=b.spin=0;b.el.classList.add("is-dragging");
+    sx=e.clientX-b.x;sy=e.clientY-b.y;px=e.clientX;py=e.clientY;pt=performance.now();
+    physicsOn=true;
+  });
+  b.el.addEventListener("pointermove",e=>{
+    if(!b.drag||e.pointerId!==id)return;
+    const l=limits(b),now=performance.now(),dt=Math.max(8,now-pt);
+    b.x=clamp(e.clientX-sx,l.minX,l.maxX);b.y=clamp(e.clientY-sy,l.minY,l.maxY);
+    b.vx=b.vx*.5+((e.clientX-px)/dt*1000)*.5;b.vy=b.vy*.5+((e.clientY-py)/dt*1000)*.5;
+    px=e.clientX;py=e.clientY;pt=now;
+    b.moved=true;apply(b);
+  });
+  const end=e=>{
+    if(!b.drag||e.pointerId!==id)return;
+    b.drag=false;b.el.classList.remove("is-dragging");
+    if(performance.now()-pt>90)b.vx=b.vy=0;
+    b.vx=clamp(b.vx,-2200,2200);b.vy=clamp(b.vy,-2200,2200);b.spin=b.vx*.05;
+    if(b.moved){
+      played();
+      if(!b.touched){
+        b.touched=true;
+        if(!bricks.some(x=>x.spawned)&&bricks.every(x=>x.touched)){
+          const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,36,1.8);toast("NICE PLAY! ブロックを全部さわったね");
         }
       }
-      physicsOn=true;
-    };
-    b.el.addEventListener("pointerup",end);b.el.addEventListener("pointercancel",end);
-    b.el.addEventListener("lostpointercapture",end);
+    }
+    physicsOn=true;
+  };
+  b.el.addEventListener("pointerup",end);b.el.addEventListener("pointercancel",end);b.el.addEventListener("lostpointercapture",end);
+}
+if(art){
+  $$(".toy-brick",art).forEach(el=>{const b=mk(el,false);bricks.push(b);bindBrick(b)});
+  reset=document.createElement("button");reset.type="button";reset.className="ix-reset";reset.textContent="↺ ブロックをもどす";
+  addBtn=document.createElement("button");addBtn.type="button";addBtn.className="ix-add";addBtn.textContent="＋ ブロックをふやす";
+  hero.append(addBtn,reset);
+  addBtn.addEventListener("click",e=>{
+    e.stopPropagation();
+    if(bricks.length>=MAX_BRICKS){toast("もう置けないよ！ もどすで片づけよう");return}
+    const el=document.createElement("span"),cols=["--a","--pink","--mint","--blue"],c=cols[Math.floor(rnd(0,4))];
+    el.className="toy-brick";el.style.setProperty("--brick-color",`var(${c})`);
+    el.style.left=rnd(12,70).toFixed(1)+"%";el.style.top="4%";el.style.rotate=rnd(-25,25).toFixed(0)+"deg";
+        art.append(el);
+    const b=mk(el,true);b.moved=true;b.vy=0;b.vx=rnd(-200,200);b.spin=rnd(-60,60);
+    bricks.push(b);bindBrick(b);played();physicsOn=true;
+    const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,6);
+    addBtn.textContent=bricks.length>=MAX_BRICKS?"ブロックいっぱい！":"＋ ブロックをふやす";
   });
   reset.addEventListener("click",e=>{
     e.stopPropagation();
+    for(let i=bricks.length-1;i>=0;i--){if(bricks[i].spawned){bricks[i].el.remove();bricks.splice(i,1)}}
     bricks.forEach(b=>{
       b.vx=b.vy=b.spin=0;b.moved=false;
       const from={translate:b.el.style.translate||"0px 0px",rotate:b.el.style.rotate||`${b.base}deg`};
@@ -188,31 +205,75 @@ if(bricks.length){
       b.el.animate([from,{translate:"0px 0px",rotate:`${b.base}deg`}],{duration:500,easing:"cubic-bezier(.3,1.4,.5,1)"});
       b.el.style.translate="";b.el.style.rotate="";
     });
-    reset.classList.remove("is-on");
+    reset.classList.remove("is-on");addBtn.textContent="＋ ブロックをふやす";
     const r=art.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12);
   });
   addEventListener("resize",()=>bricks.forEach(b=>{const l=limits(b);b.x=clamp(b.x,l.minX,l.maxX);b.y=clamp(b.y,l.minY,l.maxY);if(b.moved)apply(b)}));
-  var stepBricks=dt=>{
-    const s=dt/1000;let active=false;
-    for(const b of bricks){
-      if(b.drag){active=true;continue}
-      if(!b.moved)continue;
-      const l=limits(b);
-      b.vy+=2400*s;b.x+=b.vx*s;b.y+=b.vy*s;b.rot+=b.spin*s;
-      if(b.x<l.minX){b.x=l.minX;b.vx=-b.vx*.55;b.spin*=-.6}
-      if(b.x>l.maxX){b.x=l.maxX;b.vx=-b.vx*.55;b.spin*=-.6}
-      if(b.y<l.minY){b.y=l.minY;b.vy=-b.vy*.55}
-      if(b.y>=l.maxY){
-        b.y=l.maxY;
-        if(Math.abs(b.vy)>160)b.vy=-b.vy*.5;else b.vy=0;
-        b.vx*=Math.pow(.02,s);b.spin*=Math.pow(.02,s);
+}
+function collide(){
+  for(let i=0;i<bricks.length;i++)for(let j=i+1;j<bricks.length;j++){
+    const A=bricks[i],B=bricks[j];
+    if(!A.moved&&!B.moved)continue;
+    const aw=A.el.offsetWidth,ah=A.el.offsetHeight,bw=B.el.offsetWidth,bh=B.el.offsetHeight;
+    const ax=A.el.offsetLeft+A.x,ay=A.el.offsetTop+A.y,bx=B.el.offsetLeft+B.x,by=B.el.offsetTop+B.y;
+    const ox=Math.min(ax+aw,bx+bw)-Math.max(ax,bx),oy=Math.min(ay+ah,by+bh)-Math.max(ay,by);
+    if(ox<=0||oy<=0)continue;
+    // a dragged brick is immovable, the other one gets pushed
+    const wa=A.drag?0:(B.drag?1:.5),wb=B.drag?0:(A.drag?1:.5);
+    if(ox<oy){
+      const dir=ax<bx?-1:1;
+      A.x+=dir*ox*wa;B.x-=dir*ox*wb;
+      if(!A.drag)A.vx=dir*Math.abs(A.vx)*.4;
+      if(!B.drag)B.vx=-dir*Math.abs(B.vx)*.4;
+    }else{
+      const dir=ay<by?-1:1; // A above B => dir -1
+      A.y+=dir*oy*wa;B.y-=dir*oy*wb;
+      if(dir<0){ // A on top of B
+        if(!A.drag&&A.vy>0)A.vy=Math.abs(A.vy)>200?-A.vy*.3:0;
+        if(!B.drag&&B.vy<0)B.vy=0;
+        if(!A.drag)A.vx*=.9;
+      }else{
+        if(!B.drag&&B.vy>0)B.vy=Math.abs(B.vy)>200?-B.vy*.3:0;
+        if(!A.drag&&A.vy<0)A.vy=0;
+        if(!B.drag)B.vx*=.9;
       }
-      if(b.y<l.maxY-1||Math.abs(b.vx)>6||Math.abs(b.vy)>6)active=true;
-      else{b.vx=b.vy=b.spin=0}
-      apply(b);
     }
-    physicsOn=active;
-  };
+    A.moved=B.moved=true;
+  }
+}
+function stepBricks(dt){
+  const s=dt/1000;let active=false;
+  for(const b of bricks){
+    if(b.drag){active=true;continue}
+    if(!b.moved)continue;
+    b.vy+=2400*s;b.x+=b.vx*s;b.y+=b.vy*s;b.rot+=b.spin*s;
+  }
+  collide();
+  for(const b of bricks){
+    if(b.drag){continue}
+    if(!b.moved)continue;
+    const l=limits(b);
+    if(b.x<l.minX){b.x=l.minX;b.vx=-b.vx*.55;b.spin*=-.6}
+    if(b.x>l.maxX){b.x=l.maxX;b.vx=-b.vx*.55;b.spin*=-.6}
+    if(b.y<l.minY){b.y=l.minY;b.vy=-b.vy*.55}
+    let onFloor=false;
+    if(b.y>=l.maxY){
+      b.y=l.maxY;onFloor=true;
+      if(Math.abs(b.vy)>160)b.vy=-b.vy*.5;else b.vy=0;
+    }
+    const fr=Math.pow(.02,s);
+    if(onFloor||Math.abs(b.vy)<30){b.vx*=fr;b.spin*=fr}
+    if(Math.abs(b.vx)<8)b.vx=0;
+    if(Math.abs(b.spin)<4)b.spin=0;
+    // keep going while anything is still in motion; a falling brick is always in motion
+    if(Math.abs(b.vx)>0||Math.abs(b.spin)>0||b.y<l.maxY-1&&!restsOnBrick(b)||Math.abs(b.vy)>12)active=true;
+    apply(b);
+  }
+  physicsOn=active;
+}
+function restsOnBrick(b){
+  const w=b.el.offsetWidth,h=b.el.offsetHeight,x=b.el.offsetLeft+b.x,y=b.el.offsetTop+b.y;
+  return bricks.some(o=>o!==b&&Math.abs((o.el.offsetTop+o.y)-(y+h))<3&&Math.min(x+w,o.el.offsetLeft+o.x+o.el.offsetWidth)-Math.max(x,o.el.offsetLeft+o.x)>4);
 }
 
 /* ---------- 3D tilt on cards (mouse only) ---------- */
@@ -270,6 +331,42 @@ function rain(){
 const fb=$(".site-footer small");
 if(fb){const h=document.createElement("span");h.className="ix-hint";h.textContent="ひみつ: ロゴを5回タップしてみて。";fb.after(h)}
 
+/* ---------- catch the idea stars ---------- */
+const GOAL=10;
+let stars=0;
+try{stars=parseInt(localStorage.getItem("kurolab-stars"),10)||0}catch(e){}
+let hud;
+function showHud(){
+  if(!hud){hud=document.createElement("div");hud.className="ix-hud";hud.setAttribute("role","status");document.body.append(hud)}
+  hud.textContent=stars>=GOAL?`★ ${stars}  ひらめきマスター！`:`★ ${stars} / ${GOAL}  ひらめきスターを集めよう`;
+  hud.classList.add("is-on");
+}
+function spawnStar(){
+  if(document.hidden||document.querySelector(".ix-star")){return}
+  const el=document.createElement("button");el.type="button";el.className="ix-star";el.setAttribute("aria-label","ひらめきスター（クリックで集める）");
+  const size=rnd(44,60),fromLeft=Math.random()<.5,y0=rnd(innerHeight*.15,innerHeight*.75),y1=clamp(y0+rnd(-200,200),40,innerHeight-90);
+  el.style.setProperty("--s",size+"px");
+  document.body.append(el);
+  const x0=fromLeft?-size-10:innerWidth+10,x1=fromLeft?innerWidth+10:-size-10;
+  const anim=el.animate([
+    {transform:`translate(${x0}px,${y0}px) rotate(0)`},
+    {transform:`translate(${(x0+x1)/2}px,${(y0+y1)/2-60}px) rotate(180deg)`,offset:.5},
+    {transform:`translate(${x1}px,${y1}px) rotate(360deg)`}
+  ],{duration:rnd(6500,9000),easing:"linear"});
+  anim.onfinish=()=>el.remove();
+  el.addEventListener("click",e=>{
+    e.stopPropagation();
+    const r=el.getBoundingClientRect();
+    anim.cancel();el.remove();
+    stars++;try{localStorage.setItem("kurolab-stars",String(stars))}catch(err){}
+    burst(r.left+r.width/2,r.top+r.height/2,16,1.4);showHud();
+    if(stars===GOAL){root.classList.add("lab-mode");burst(innerWidth/2,innerHeight/2,50,3);toast("★10個達成！ LAB MODE が解放されたよ")}
+    else toast(`★ ${stars}`);
+  });
+}
+if(stars>0)showHud();
+setTimeout(function loop(){spawnStar();setTimeout(loop,rnd(9000,16000))},rnd(5000,8000));
+
 /* ---------- main loop ---------- */
 let last=performance.now(),running=true;
 document.addEventListener("visibilitychange",()=>{running=!document.hidden;last=performance.now();if(running)requestAnimationFrame(frame)});
@@ -289,7 +386,7 @@ function frame(now){
     trackFill.style.setProperty("--p",p.toFixed(3));
     steps.forEach((s,i)=>s.classList.toggle("is-lit",p>=(i+.4)/steps.length));
   }
-  if(physicsOn&&typeof stepBricks==="function")stepBricks(dt);
+  if(physicsOn)stepBricks(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

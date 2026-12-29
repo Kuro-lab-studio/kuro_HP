@@ -27,6 +27,17 @@
 .ix-reset:hover{background:var(--a)}
 .ix-reset:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
+.ix-add{position:absolute;z-index:5;top:-1.35rem;right:11.5rem;padding:.35rem .8rem;border:2px solid var(--ink);background:var(--a);box-shadow:3px 3px 0 var(--ink);font:900 .75rem "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.ix-add:hover{background:var(--mint)}
+.ix-add:active{translate:2px 2px;box-shadow:1px 1px 0 var(--ink)}
+.ix-add:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* catch-the-star game */
+.ix-star{position:fixed;z-index:94;left:0;top:0;width:var(--s,50px);height:var(--s,50px);padding:0;border:0;background:var(--a);cursor:pointer;filter:drop-shadow(3px 3px 0 var(--ink));clip-path:polygon(50% 0,58% 34%,79% 9%,66% 40%,100% 50%,66% 60%,79% 91%,58% 66%,50% 100%,42% 66%,21% 91%,34% 60%,0 50%,34% 40%,21% 9%,42% 34%);will-change:transform}
+.ix-star:focus-visible{outline:3px solid var(--blue)}
+.ix-hud{position:fixed;z-index:93;left:max(.9rem,env(safe-area-inset-left,0px));bottom:max(.9rem,env(safe-area-inset-bottom,0px));padding:.35rem .7rem;border:2px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);font:800 .7rem "Zen Kaku Gothic New",sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}
+.ix-hud.is-on{opacity:1}
+
 /* process track: scroll-driven fill */
 .ix-trackline{display:block;height:.9rem;margin:1.25rem 0 -.4rem;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
 .ix-trackline i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--a),var(--pink),var(--mint),var(--blue))}
@@ -52,8 +63,9 @@ html.lab-mode .wordmark span{color:#ff8a3d}
 
 @media(max-width:760px){
   .ix-reset{right:1rem}
+  .ix-add{right:auto;left:1rem}
   .ix-glow{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .ix-progress,.ix-glow,.ix-canvas,.ix-bit,.ix-reset{display:none!important}
+  .ix-progress,.ix-glow,.ix-canvas,.ix-bit,.ix-reset,.ix-add,.ix-star,.ix-hud{display:none!important}
 }
