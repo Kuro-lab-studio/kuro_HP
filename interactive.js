@@ -471,7 +471,7 @@ const TCMD={
     ];
     return oops[Math.floor(rnd(0,oops.length))];
   },
-  crash:()=>{closeTerm();setTimeout(fakeBrowserCrash,350);return null},
+  crash:()=>{closeTerm();enterCrashFullscreen();setTimeout(fakeBrowserCrash,350);return null},
   lab:()=>{const on=root.classList.toggle("lab-mode");return ["LAB MODE "+(on?"ON":"OFF")]},
   rain:()=>{setTimeout(rain,200);return ["ブロックの雨を呼びます…"]},
   date:()=>[new Date().toLocaleString("ja-JP")],
@@ -517,6 +517,18 @@ function openTerm(){
 }
 function closeTerm(){if(term){term.classList.remove("is-on");termIn.blur()}}
 let crashBusy=false;
+let crashFullscreen=false;
+function enterCrashFullscreen(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||document.fullscreenElement||!document.documentElement.requestFullscreen)return;
+  document.documentElement.requestFullscreen({navigationUI:"hide"}).then(()=>{
+    crashFullscreen=document.fullscreenElement===document.documentElement;
+  }).catch(error=>console.warn("Could not enter fullscreen for the crash effect:",error));
+}
+function exitCrashFullscreen(){
+  if(!crashFullscreen)return;
+  crashFullscreen=false;
+  if(document.fullscreenElement)document.exitFullscreen().catch(error=>console.warn("Could not exit fullscreen after the crash effect:",error));
+}
 function fakeQR(size=25){
   const c=document.createElement("canvas");c.width=c.height=size*4;c.className="ixbsod-qr";
   const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.fillStyle="#0078d7";
@@ -550,6 +562,7 @@ function fakeBrowserCrash(){
         const main=$("main")||document.body;
         main.classList.add("ix-glitch");setTimeout(()=>main.classList.remove("ix-glitch"),650);
         toast("問題が自動的に修復されました");
+        exitCrashFullscreen();
         crashBusy=false;
       },1800);
     },700);
